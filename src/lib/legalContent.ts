@@ -18,7 +18,7 @@ export const LEGAL_PAGE_TABS: LegalPageMeta[] = [
     route: '/terms',
     title: 'Terms of Service',
     subtitle:
-      'Rules governing wholesale agricultural listings, verified partner directories, and Pi Network escrow trade on AgriPi.',
+      'Rules governing wholesale agricultural listings, verified partner directories, and Pi Network escrow trade on Agric on Pi.',
     effectiveDate: '2026-12-05',
   },
   {
@@ -28,7 +28,7 @@ export const LEGAL_PAGE_TABS: LegalPageMeta[] = [
     route: '/privacy',
     title: 'Privacy Policy',
     subtitle:
-      'How AgriPi collects, protects, uses, and deletes Pi Network identifiers, business KYC licenses, pickup locators, and alerts.',
+      'How Agric on Pi collects, protects, uses, and deletes Pi Network identifiers, business KYC licenses, pickup locators, and alerts.',
     effectiveDate: '2026-12-05',
   },
   {
@@ -83,14 +83,14 @@ export function getLegalSectionsForTab(
       {
         heading: '1. Marketplace Scope, Eligibility & Operator Notice',
         paragraphs: [
-          'AgriPi Wholesale Exchange ("AgriPi") connects verified agricultural producers, cooperative aggregators, wholesale traders, cold-chain logistics providers, and direct buyers to settle agricultural commerce in Pi (π).',
+          'Agric on Pi ("Agric on Pi") connects verified agricultural producers, cooperative aggregators, wholesale traders, cold-chain logistics providers, and direct buyers to settle agricultural commerce in Pi (π).',
           'You must be at least 18 years old and legally authorized to contract for yourself or your agricultural business. Partners are responsible for complying with local food safety, phytosanitary, and commercial export laws.',
         ],
       },
       {
         heading: '2. Pi Network Ecosystem & Mandatory Escrow Conduct',
         paragraphs: [
-          'AgriPi integrates official Pi Network SDK v2.0 authentication and server-verified payment settlement for physical goods and freight. AgriPi is not a bank, securities broker, or fiat money transmitter.',
+          'Agric on Pi integrates official Pi Network SDK v2.0 authentication and server-verified payment settlement for physical goods and freight. Agric on Pi is not a bank, securities broker, or fiat money transmitter.',
           'All commercial wholesale orders must execute through server-verified Pi Escrow. Soliciting off-platform payments or pressuring counterparties to bypass inspection windows violates these Terms and may result in listing pause and partner KYC revocation.',
         ],
       },
@@ -104,7 +104,7 @@ export function getLegalSectionsForTab(
       {
         heading: '4. Disclaimers, Liability & Notices',
         paragraphs: [
-          'Physical commodity transit involves weather and third-party haulage risks. To the maximum extent permitted by law, AgriPi provides the exchange software "as is" and limits platform liability for transit delays or force-majeure crop loss to disputed platform administration fees, if any.',
+          'Physical commodity transit involves weather and third-party haulage risks. To the maximum extent permitted by law, Agric on Pi provides the exchange software "as is" and limits platform liability for transit delays or force-majeure crop loss to disputed platform administration fees, if any.',
           `Formal terms inquiries or merchant suspension appeals may be emailed to ${supportEmail} or submitted via the Support tab.`,
         ],
       },
@@ -116,7 +116,7 @@ export function getLegalSectionsForTab(
       {
         heading: '1. Information We Collect',
         paragraphs: [
-          'Account & Identity Data: When signing in with Pi Network SDK or Google authentication, AgriPi stores your verified Pi UID, Pi @username, display name, role, organization name, region, and optional email or phone supplied for trade coordination or requested alerts.',
+          'Account & Identity Data: When signing in with Pi Network SDK or Google authentication, Agric on Pi stores your verified Pi UID, Pi @username, display name, role, organization name, region, and optional email or phone supplied for trade coordination or requested alerts.',
           'Trade & Verification Data: Harvest listings, RFQs, escrow contracts, order chats, Proof-of-Delivery records, and optional business KYC registration IDs or export license files.',
           'Technical & Alert Data: Optional Web Push subscription endpoints (when explicitly activated by you) and commercial pickup coordinates/digital codes.',
         ],
@@ -124,7 +124,7 @@ export function getLegalSectionsForTab(
       {
         heading: '2. Strict KYC Privacy & No Sale of Personal Data',
         paragraphs: [
-          'AgriPi never sells, rents, or shares your personal data with third-party advertisers or data brokers.',
+          'Agric on Pi never sells, rents, or shares your personal data with third-party advertisers or data brokers.',
           'Business registration IDs and uploaded KYC license documents are stripped from all public partner directory responses and protected behind authenticated owner and compliance administrator access checks.',
         ],
       },
@@ -149,7 +149,7 @@ export function getLegalSectionsForTab(
       {
         heading: '1. Inventory Reservation & Payment Verification',
         paragraphs: [
-          'Staging an order reserves contracted tonnage from the harvest listing immediately. Once the buyer signs payment in the Pi Wallet SDK, AgriPi executes server-side approval and blockchain transaction verification before locking the contract in escrow_funded status.',
+          'Staging an order reserves contracted tonnage from the harvest listing immediately. Once the buyer signs payment in the Pi Wallet SDK, Agric on Pi executes server-side approval and blockchain transaction verification before locking the contract in escrow_funded status.',
         ],
       },
       {
@@ -161,7 +161,7 @@ export function getLegalSectionsForTab(
       {
         heading: '3. Cargo Disputes & Neutral Arbitration',
         paragraphs: [
-          'If cargo arrives damaged or fails weight/grade inspection within the inspection window, either party may freeze settlement by opening a dispute with photographic or lab evidence and escalating to AgriPi Compliance Arbitration.',
+          'If cargo arrives damaged or fails weight/grade inspection within the inspection window, either party may freeze settlement by opening a dispute with photographic or lab evidence and escalating to Agric on Pi Compliance Arbitration.',
           `Verified compliance administrators review waybills, moisture certificates, and POD records before executing an App-to-User release to the producer or full refund to the buyer. Questions: ${supportEmail}.`,
         ],
       },
@@ -186,7 +186,7 @@ export function getLegalSectionsForTab(
       heading: '3. Account Deletion & Pi Ecosystem Diagnostics',
       paragraphs: [
         'To permanently delete your account profile or uploaded KYC files, select "Account / Data Deletion Request" in the support request form below.',
-        'AgriPi runs exclusively inside Pi Browser SDK v2.0 on Pi Mainnet. Domain verification is served at /validation-key.txt and service status at /api/health.',
+        'Agric on Pi runs exclusively inside Pi Browser SDK v2.0 on Pi Mainnet. Domain verification is served at /validation-key.txt and service status at /api/health.',
       ],
     },
   ];

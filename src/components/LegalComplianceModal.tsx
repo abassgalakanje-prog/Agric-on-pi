@@ -68,7 +68,7 @@ export const LegalComplianceModal: React.FC<LegalComplianceModalProps> = ({
               Pi Network Ecosystem Compliance · Effective {activeMeta.effectiveDate}
             </p>
             <h2 id="legal-compliance-title" className="text-lg font-bold text-[#18221D]">
-              AgriPi Exchange Policies &amp; Support
+              Agric on Pi Policies &amp; Support
             </h2>
           </div>
           <button
@@ -166,7 +166,7 @@ export const LegalComplianceModal: React.FC<LegalComplianceModalProps> = ({
         </div>
 
         <div className="px-6 py-3.5 border-t border-[#E2E5DF] bg-[#F8F8F6] flex items-center justify-between gap-3">
-          <span className="text-xs text-[#4A5A52]">AgriPi Wholesale Exchange · Pi SDK v2.0</span>
+          <span className="text-xs text-[#4A5A52]">Agric on Pi Wholesale Exchange · Pi SDK v2.0</span>
           <button
             type="button"
             onClick={onClose}

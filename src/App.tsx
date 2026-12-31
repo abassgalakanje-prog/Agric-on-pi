@@ -1949,7 +1949,7 @@ export default function App() {
     setServerPiProducers((prev) => prev.filter((p) => !uidCandidates.has(p.ownerId)));
     setServerPiListings((prev) => prev.filter((l) => !uidCandidates.has(l.farmerId)));
     await handleSignOut();
-    showNotice('Your AgriPi account and personal data have been permanently deleted.');
+    showNotice('Your Agric on Pi account and personal data have been permanently deleted.');
   };
 
   const handleSaveProfile = async (
@@ -2750,7 +2750,7 @@ export default function App() {
     const activeUid = authUser?.uid || piSession?.uid;
     if (!activeUid || !piSession?.uid || !BLUEPRINT_LIMITS.ID_PATTERN.test(piSession.uid)) {
       throw new Error(
-        'Pi Network authentication is required at checkout. All AgriPi payments are gated exclusively through Pi Network.'
+        'Pi Network authentication is required at checkout. All Agric on Pi payments are gated exclusively through Pi Network.'
       );
     }
     if (cart.length === 0) return;
@@ -3269,7 +3269,7 @@ export default function App() {
       orderId: order.id,
       orderNumber: order.orderNumber,
       amountPi: order.totalPi,
-      memo: `AgriPi Escrow ${order.orderNumber}: ${order.quantityKg}kg ${order.cropName}`,
+      memo: `Agric on Pi Escrow ${order.orderNumber}: ${order.quantityKg}kg ${order.cropName}`,
       metadata: {
         orderId: order.id,
         orderNumber: order.orderNumber,
@@ -3405,8 +3405,8 @@ export default function App() {
 
     const memo =
       direction === 'buyer_refund'
-        ? `AgriPi Refund ${order.orderNumber} (${order.cropName})`
-        : `AgriPi Release ${order.orderNumber} (${order.cropName})`;
+        ? `Agric on Pi Refund ${order.orderNumber} (${order.cropName})`
+        : `Agric on Pi Release ${order.orderNumber} (${order.cropName})`;
 
     const settled = await executePiA2uSettlement({
       orderId: order.id,
@@ -4624,7 +4624,7 @@ export default function App() {
       userProfile?.displayName ||
       authUser?.displayName ||
       authUser?.email ||
-      (piSession ? `@${piSession.username}` : 'AgriPi Compliance Admin')
+      (piSession ? `@${piSession.username}` : 'Agric on Pi Compliance Admin')
     ).slice(0, 100);
 
     if (partner.ledgerSource === 'cloud') {
@@ -4712,7 +4712,7 @@ export default function App() {
       userProfile?.displayName ||
       authUser?.displayName ||
       authUser?.email ||
-      (piSession ? `@${piSession.username}` : 'AgriPi Compliance Admin')
+      (piSession ? `@${piSession.username}` : 'Agric on Pi Compliance Admin')
     ).slice(0, 100);
 
     if (order.ledgerSource === 'cloud') {
@@ -4956,7 +4956,7 @@ export default function App() {
       userProfile?.displayName ||
       authUser?.displayName ||
       authUser?.email ||
-      (piSession ? `@${piSession.username}` : 'AgriPi Compliance Admin')
+      (piSession ? `@${piSession.username}` : 'Agric on Pi Compliance Admin')
     ).slice(0, 100);
 
     if (report.ledgerSource === 'cloud') {
@@ -5067,7 +5067,7 @@ export default function App() {
       userProfile?.displayName ||
       authUser?.displayName ||
       authUser?.email ||
-      (piSession ? `@${piSession.username}` : 'AgriPi Support Admin')
+      (piSession ? `@${piSession.username}` : 'Agric on Pi Support Admin')
     ).slice(0, 100);
 
     const headers: Record<string, string> = {
@@ -6166,7 +6166,7 @@ export default function App() {
       userProfile?.organization ||
       userProfile?.displayName ||
       authUser?.displayName ||
-      (piSession ? `@${piSession.username}` : 'AgriPi Partner')
+      (piSession ? `@${piSession.username}` : 'Agric on Pi Partner')
     )
       .trim()
       .slice(0, 100);
@@ -6190,7 +6190,7 @@ export default function App() {
     }
 
     const cleanPeerId = params.peerId.trim();
-    const cleanPeerName = params.peerName.trim().slice(0, 100) || 'AgriPi Partner';
+    const cleanPeerName = params.peerName.trim().slice(0, 100) || 'Agric on Pi Partner';
     const cleanContextLabel = params.contextLabel?.trim().slice(0, BLUEPRINT_LIMITS.CHAT_CONTEXT_LABEL_MAX);
 
     const existing = mergedChats.find(
@@ -6322,8 +6322,8 @@ export default function App() {
   };
 
   const handleShareLot = (listing: HarvestListing) => {
-    const title = `AgriPi Wholesale Lot: ${listing.cropName}`;
-    const message = `${listing.cropName} (${listing.qualityGrade}) from ${listing.farmName} in ${listing.region} — ${listing.pricePerKgPi.toFixed(2)} π/kg (MOQ ${listing.moqKg.toLocaleString()} kg) on AgriPi.`;
+    const title = `Agric on Pi Wholesale Lot: ${listing.cropName}`;
+    const message = `${listing.cropName} (${listing.qualityGrade}) from ${listing.farmName} in ${listing.region} — ${listing.pricePerKgPi.toFixed(2)} π/kg (MOQ ${listing.moqKg.toLocaleString()} kg) on Agric on Pi.`;
     void shareWithPiNetwork(title, message)
       .then((method) => {
         if (method === 'clipboard') {
@@ -8286,7 +8286,7 @@ export default function App() {
       <footer className="py-6 pb-24 md:pb-6 border-t border-[#E2E5DF] bg-[#F8F8F6]">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-[#4A5A52]">
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1.5">
-            <span>AgriPi Wholesale Exchange · {piNetworkTitle}</span>
+            <span>Agric on Pi Wholesale Exchange · {piNetworkTitle}</span>
             <nav aria-label="Legal and support links" className="flex flex-wrap items-center justify-center gap-3">
               {LEGAL_PAGE_TABS.map((item) => (
                 <a

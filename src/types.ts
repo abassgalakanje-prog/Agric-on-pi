@@ -659,7 +659,7 @@ export const MODERATION_REPORT_REASONS: {
   {
     id: 'off_platform_payment',
     label: 'Soliciting off-platform payment outside Pi Escrow',
-    description: 'User demands direct wallet/cash transfers to bypass AgriPi escrow protection.',
+    description: 'User demands direct wallet/cash transfers to bypass Agric on Pi escrow protection.',
   },
   {
     id: 'misleading_grade',

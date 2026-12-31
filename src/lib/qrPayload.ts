@@ -101,7 +101,7 @@ export function parseQrCodePayload(
   let latitude: number | undefined;
   let longitude: number | undefined;
 
-  // 1. JSON payload (AgriPi Partner / GhanaPostGPS QR)
+  // 1. JSON payload (Agric on Pi Partner / GhanaPostGPS QR)
   if (raw.startsWith('{') && raw.endsWith('}')) {
     try {
       const obj = JSON.parse(raw) as Record<string, unknown>;

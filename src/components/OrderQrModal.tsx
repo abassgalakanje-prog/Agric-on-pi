@@ -144,7 +144,7 @@ export const OrderQrModal: React.FC<OrderQrModalProps> = ({
 
           {canConfirmDelivery && (
             <p className="text-xs text-[#4A5A52] text-left leading-relaxed">
-              The assigned distributor can scan this QR code directly in AgriPi at drop-off to immediately verify the release token and confirm delivery.
+              The assigned distributor can scan this QR code directly in Agric on Pi at drop-off to immediately verify the release token and confirm delivery.
             </p>
           )}
 

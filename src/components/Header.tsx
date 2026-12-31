@@ -132,7 +132,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={() => onSelectTab('trade')}
           className="font-display text-xl font-bold tracking-tight text-[#18221D] whitespace-nowrap shrink-0 hover:text-[#1B4332] transition-colors"
         >
-          AgriPi
+          Agric on Pi
         </button>
 
         {/* Center: Primary Single-Line Workspace Tabs on Desktop */}
@@ -478,7 +478,7 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
             <p className="text-xs text-[#4A5A52] leading-relaxed">
               Tap the Safari <Share className="inline w-3.5 h-3.5 text-[#1B4332]" /> Share button,
-              then choose <strong>Add to Home Screen</strong> to keep AgriPi ready for offline QR
+              then choose <strong>Add to Home Screen</strong> to keep Agric on Pi ready for offline QR
               and POD capture in low-connectivity areas.
             </p>
             <button

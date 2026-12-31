@@ -39,8 +39,8 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
   const resolvedSubtitle =
     subtitle ||
     (isOrderMode
-      ? 'Point your camera at an AgriPi Order QR, upload a waybill QR PNG, or paste the order QR code to trigger delivery confirmation.'
-      : 'Point your camera at an address QR or AgriPi Partner Pass, upload a QR image, or enter a code.');
+      ? 'Point your camera at an Agric on Pi Order QR, upload a waybill QR PNG, or paste the order QR code to trigger delivery confirmation.'
+      : 'Point your camera at an address QR or Agric on Pi Partner Pass, upload a QR image, or enter a code.');
   const [activeTab, setActiveTab] = useState<ScanTab>('camera');
   const [cameraStatus, setCameraStatus] = useState<'starting' | 'active' | 'error'>('starting');
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -76,7 +76,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         const parsedOrder = parseOrderQrPayload(rawText);
         if (!parsedOrder) {
           setScanError(
-            `QR read ("${rawText.slice(0, 60)}") did not contain a valid AgriPi Order ID or Order Number.`
+            `QR read ("${rawText.slice(0, 60)}") did not contain a valid Agric on Pi Order ID or Order Number.`
           );
           return false;
         }
@@ -410,8 +410,8 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
               <p className="text-[11px] text-[#4A5A52] text-center">
                 {isOrderMode
-                  ? 'Accepts AgriPi Order Waybill QR PNGs, order links, or AG-order references.'
-                  : 'Accepts Postal / Digital codes, AgriPi Partner IDs, Plus Codes, what3words, and GPS QR codes.'}
+                  ? 'Accepts Agric on Pi Order Waybill QR PNGs, order links, or AG-order references.'
+                  : 'Accepts Postal / Digital codes, Agric on Pi Partner IDs, Plus Codes, what3words, and GPS QR codes.'}
               </p>
             </div>
           )}
@@ -427,8 +427,8 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                   {uploadPreviewName
                     ? `Last checked: ${uploadPreviewName}`
                     : isOrderMode
-                    ? 'PNG, JPG, or WebP saved from an AgriPi Order Waybill QR pass'
-                    : 'PNG, JPG, or WebP downloaded from an AgriPi Partner Pass or address QR label'}
+                    ? 'PNG, JPG, or WebP saved from an Agric on Pi Order Waybill QR pass'
+                    : 'PNG, JPG, or WebP downloaded from an Agric on Pi Partner Pass or address QR label'}
                 </span>
                 <input
                   type="file"

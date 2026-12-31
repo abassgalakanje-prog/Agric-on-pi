@@ -612,7 +612,7 @@ export const ExportDocsModal: React.FC<ExportDocsModalProps> = ({
 
     const declarationParagraph =
       targetDocType === 'bill_of_lading'
-        ? 'Received in apparent good order and condition unless otherwise noted above, to be delivered to the named consignee against AgriPi delivery verification.'
+        ? 'Received in apparent good order and condition unless otherwise noted above, to be delivered to the named consignee against Agric on Pi delivery verification.'
         : targetDocType === 'packing_list'
         ? 'The shipper certifies that all package counts, tare weights, net weights, and gross weights itemized in this consolidated packing list match the sealed export units.'
         : targetDocType === 'commercial_invoice'
@@ -627,7 +627,7 @@ export const ExportDocsModal: React.FC<ExportDocsModalProps> = ({
   <div class="sheet">
     <div class="header">
       <div>
-        <div class="brand">AgriPi Global Agricultural Trade Exchange</div>
+        <div class="brand">Agric on Pi Global Agricultural Trade Exchange</div>
         <h1>${escapeHtml(targetTitle)}</h1>
       </div>
       <div class="meta">
@@ -1292,7 +1292,7 @@ ${bodyContent}
             <div className="px-5 py-3.5 bg-[#F8F8F6] border-b border-[#E2E5DF] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <div className="text-[11px] font-mono uppercase tracking-wider text-[#1B4332] font-semibold">
-                  AgriPi International Trade Document Preview
+                  Agric on Pi International Trade Document Preview
                 </div>
                 <div className="text-sm font-bold text-[#18221D]">{docTitle}</div>
               </div>

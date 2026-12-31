@@ -64,7 +64,7 @@ export const PartnerQrModal: React.FC<PartnerQrModalProps> = ({ partner, onClose
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E5DF]">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B4332]">
             <QrCode className="w-4 h-4" />
-            <span>AgriPi Partner QR Pass</span>
+            <span>Agric on Pi Partner QR Pass</span>
           </div>
           <button
             type="button"

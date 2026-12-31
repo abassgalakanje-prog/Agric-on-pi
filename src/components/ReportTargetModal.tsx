@@ -115,7 +115,7 @@ export const ReportTargetModal: React.FC<ReportTargetModalProps> = ({
             <div className="flex items-start gap-3 p-4 rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] text-sm text-[#166534]">
               <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <p className="font-semibold">Safety report received by AgriPi Compliance</p>
+                <p className="font-semibold">Safety report received by Agric on Pi Compliance</p>
                 <p className="text-xs text-[#3F4E46]">
                   Moderators review flagged listings and partner accounts before pausing non-compliant supply or revoking
                   KYC badges.

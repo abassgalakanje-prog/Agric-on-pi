@@ -117,7 +117,7 @@ function triggerManifestDownload(batchId: string, batchOrders: WholesaleOrder[])
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `AgriPi-Batch-Manifest-${batchId}.txt`;
+  link.download = `Agric-on-Pi-Batch-Manifest-${batchId}.txt`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

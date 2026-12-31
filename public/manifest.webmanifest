@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "AgriPi Wholesale Exchange",
-  "short_name": "AgriPi",
+  "name": "Agric on Pi",
+  "short_name": "Agric on Pi",
   "description": "Direct farm-to-wholesale agricultural exchange on Pi Network with background price and weather alerts.",
   "start_url": "/",
   "scope": "/",

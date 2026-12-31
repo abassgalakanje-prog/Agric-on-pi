@@ -999,7 +999,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                               Business KYC &amp; Export License Verification
                             </span>
                             <span className="text-[11px] text-[#4A5A52]">
-                              Submit your registration ID and license certificates for AgriPi compliance verification.
+                              Submit your registration ID and license certificates for Agric on Pi compliance verification.
                             </span>
                           </div>
                           {myPartnerRecord && (

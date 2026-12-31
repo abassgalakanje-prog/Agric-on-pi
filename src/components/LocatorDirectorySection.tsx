@@ -598,7 +598,7 @@ export const LocatorDirectorySection: React.FC<LocatorDirectorySectionProps> = (
         open={scannerOpen}
         onClose={() => setScannerOpen(false)}
         title="Locate Partner or Address by QR"
-        subtitle="Scan any AgriPi Partner Pass or digital address QR code to filter the directory or calculate distance."
+        subtitle="Scan any Agric on Pi Partner Pass or digital address QR code to filter the directory or calculate distance."
         partners={partners}
         onDetected={(result: ParsedQrLocator) => {
           if (result.matchedPartner) {

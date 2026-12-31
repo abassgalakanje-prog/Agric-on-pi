@@ -269,7 +269,7 @@ function renderDocumentSection(
   drawInfoRow(
     {
       label: '1. Exporter(s) / Shipper(s)',
-      title: payload.uniqueExporters.join(', ') || 'Verified AgriPi Producer',
+      title: payload.uniqueExporters.join(', ') || 'Verified Agric on Pi Producer',
       lines: [
         `Origin: ${payload.originLocation}`,
         `Pickup Codes: ${payload.uniquePickupLocators.join(', ') || 'On manifest'}`,
@@ -583,7 +583,7 @@ function renderDocumentSection(
   // Customs Remarks + Legal Declaration + Signatures
   const declarationText = isDeclaration
     ? 'The exporter hereby declares that the commodity descriptions, HS tariff codes, net/gross weights, origin hubs, and declared shipment valuation stated above are true, accurate, and complete for international export customs clearance.'
-    : 'Carrier acknowledges receipt of the agricultural goods described above in apparent good order and condition (unless otherwise noted) for transport to the named consignee against AgriPi delivery verification.';
+    : 'Carrier acknowledges receipt of the agricultural goods described above in apparent good order and condition (unless otherwise noted) for transport to the named consignee against Agric on Pi delivery verification.';
 
   const remarksLines = doc.splitTextToSize(safePdfText(payload.customsRemarks || '-'), contentWidth - 8);
   const declLines = doc.splitTextToSize(safePdfText(declarationText), contentWidth - 8);
@@ -647,10 +647,10 @@ export function exportWaybillAndDeclarationPdf(payload: ShipmentPdfPayload): str
   });
 
   doc.setProperties({
-    title: safePdfText(`AgriPi Waybill & Export Declaration - ${payload.refIdentifier}`),
+    title: safePdfText(`Agric on Pi Waybill & Export Declaration - ${payload.refIdentifier}`),
     subject: 'Shipment Waybill / Bill of Lading and International Export Customs Declaration',
-    author: 'AgriPi Wholesale Exchange',
-    creator: 'AgriPi Wholesale Exchange',
+    author: 'Agric on Pi Wholesale Exchange',
+    creator: 'Agric on Pi Wholesale Exchange',
   });
 
   // Page 1+: Shipment Waybill / Bill of Lading
@@ -674,7 +674,7 @@ export function exportWaybillAndDeclarationPdf(payload: ShipmentPdfPayload): str
     doc.setTextColor(...COLORS.muted);
     doc.text(
       safePdfText(
-        `AgriPi Wholesale Exchange · Ref ${payload.refIdentifier} · Issued ${payload.issueDate}`
+        `Agric on Pi Wholesale Exchange · Ref ${payload.refIdentifier} · Issued ${payload.issueDate}`
       ),
       12,
       pageHeight - 6.5

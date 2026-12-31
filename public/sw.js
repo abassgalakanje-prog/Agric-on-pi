@@ -1,4 +1,4 @@
-/* AgriPi Web Push, Offline App-Shell Cache & Background Sync Service Worker */
+/* Agric on Pi Web Push, Offline App-Shell Cache & Background Sync Service Worker */
 
 const SHELL_CACHE_NAME = 'agripi-shell-v2';
 const PRECACHE_ASSETS = [
@@ -98,7 +98,7 @@ self.addEventListener('sync', (event) => {
 
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'AgriPi Market & Weather Alert',
+    title: 'Agric on Pi Market & Weather Alert',
     body: 'A watched commodity price or regional rain warning has triggered.',
     url: '/#news',
     tag: 'agripi-alert',
@@ -128,7 +128,7 @@ self.addEventListener('push', (event) => {
       : '/#news';
 
   event.waitUntil(
-    self.registration.showNotification(String(payload.title || 'AgriPi Alert'), {
+    self.registration.showNotification(String(payload.title || 'Agric on Pi Alert'), {
       body: String(payload.body || ''),
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',

@@ -256,7 +256,7 @@ function renderComplianceHtmlPage(params: {
 }): string {
   const supportEmail = escapeHtml(getSupportEmail());
   const navItems: { href: string; label: string }[] = [
-    { href: '/', label: 'Open AgriPi App' },
+    { href: '/', label: 'Open Agric on Pi App' },
     { href: '/terms', label: 'Terms of Service' },
     { href: '/privacy', label: 'Privacy Policy' },
     { href: '/escrow-policy', label: 'Escrow Policy' },
@@ -284,7 +284,7 @@ function renderComplianceHtmlPage(params: {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${escapeHtml(params.title)} · AgriPi Wholesale Exchange</title>
+  <title>${escapeHtml(params.title)} · Agric on Pi Wholesale Exchange</title>
   <meta name="description" content="${escapeHtml(params.subtitle)}" />
   <link rel="canonical" href="${escapeHtml(params.activePath)}" />
   <style>
@@ -423,7 +423,7 @@ function renderComplianceHtmlPage(params: {
 <body>
   <header>
     <div class="wrap brand">
-      <a href="/" class="brand-title">AgriPi Wholesale Exchange</a>
+      <a href="/" class="brand-title">Agric on Pi Wholesale Exchange</a>
       <nav aria-label="Legal and compliance navigation">${navHtml}</nav>
     </div>
   </header>
@@ -440,7 +440,7 @@ function renderComplianceHtmlPage(params: {
   </main>
   <footer>
     <div class="footer-inner">
-      <span>AgriPi Wholesale Commodity &amp; Cold-Chain Logistics Exchange · <a class="email" href="/terms">Terms</a> · <a class="email" href="/privacy">Privacy</a> · <a class="email" href="/escrow-policy">Escrow Policy</a> · <a class="email" href="/support">Support</a></span>
+      <span>Agric on Pi Wholesale Commodity &amp; Cold-Chain Logistics Exchange · <a class="email" href="/terms">Terms</a> · <a class="email" href="/privacy">Privacy</a> · <a class="email" href="/escrow-policy">Escrow Policy</a> · <a class="email" href="/support">Support</a></span>
       <span>Compliance Desk: <a class="email" href="mailto:${supportEmail}">${supportEmail}</a></span>
     </div>
   </footer>
@@ -4549,10 +4549,10 @@ async function createServer() {
     const rawMemo =
       sanitizeText(params.memo, 120) ||
       (direction === 'buyer_refund'
-        ? `AgriPi Refund ${orderNumber}`
-        : `AgriPi Payout ${orderNumber}`);
+        ? `AgricPi Refund ${orderNumber}`
+        : `AgricPi Payout ${orderNumber}`);
     const cleanMemo =
-      truncateUtf8Bytes(rawMemo, 28) || truncateUtf8Bytes(`AgriPi ${orderNumber}`, 28);
+      truncateUtf8Bytes(rawMemo, 28) || truncateUtf8Bytes(`AgricPi ${orderNumber}`, 28);
 
     const appUrl = resolveAppUrl();
     const safeItemName = sanitizeText(params.itemName, 100);
@@ -4580,7 +4580,7 @@ async function createServer() {
     };
     const thumbnailUrl = resolveSafeThumbnailUrl(params.thumbnailUrl);
     const a2uMetadata: Record<string, unknown> = {
-      appName: 'AgriPi',
+      appName: 'Agric on Pi',
       orderId,
       orderNumber,
       sourcePaymentId,
@@ -5781,7 +5781,7 @@ async function createServer() {
         direction: 'producer_release',
         amountPi: order.totalPi,
         recipientUid: targetProducerUid,
-        memo: `AgriPi QR Release ${order.orderNumber}`,
+        memo: `Agric on Pi QR Release ${order.orderNumber}`,
       });
       payoutUpdate = {
         piPayoutPaymentId: payout.paymentId,
@@ -6182,7 +6182,7 @@ async function createServer() {
   const buildTestnetSellerPartner = (nowMs: number): ServerPiProducer => ({
     id: TESTNET_PARTNER_ID,
     ownerId: TESTNET_SELLER_UID,
-    businessName: 'AgriPi Payment Test Desk',
+    businessName: 'Agric on Pi Payment Test Desk',
     partnerType: 'farmer',
     region: 'Kumasi, Ghana',
     specialty: 'Payment Verification Lots (Sandbox & Mainnet)',
@@ -6210,7 +6210,7 @@ async function createServer() {
     const paymentTestLot: ServerPiListing = {
       id: 'testnet-lot-payment-test-00',
       farmerId: TESTNET_SELLER_UID,
-      farmName: 'AgriPi Payment Test Desk',
+      farmName: 'Agric on Pi Payment Test Desk',
       cropName: `[PAYMENT TEST · ${networkTag}] Pi Checkout Sample Pack`,
       category: 'Finished Products',
       qualityGrade: 'Grade A Export',
@@ -6221,7 +6221,7 @@ async function createServer() {
       region: 'Accra, Ghana',
       ghanaPostGps: 'GA-184-2201',
       plusCode: '6CQX+2M Accra',
-      landmark: 'AgriPi Payment Verification Hub',
+      landmark: 'Agric on Pi Payment Verification Hub',
       latitude: 5.6037,
       longitude: -0.187,
       imageKey: 'finished_oils',
@@ -6240,7 +6240,7 @@ async function createServer() {
       {
         id: 'testnet-lot-cocoa-01',
         farmerId: TESTNET_SELLER_UID,
-        farmName: 'AgriPi Payment Test Desk',
+        farmName: 'Agric on Pi Payment Test Desk',
         cropName: '[TEST] Sun-Dried Cocoa Beans',
         category: 'Cash Crops',
         qualityGrade: 'Grade A Export',
@@ -6263,7 +6263,7 @@ async function createServer() {
       {
         id: 'testnet-lot-tomatoes-02',
         farmerId: TESTNET_SELLER_UID,
-        farmName: 'AgriPi Payment Test Desk',
+        farmName: 'Agric on Pi Payment Test Desk',
         cropName: '[TEST] Roma Plum Tomatoes',
         category: 'Fresh Produce',
         qualityGrade: 'Grade A Export',
@@ -6285,7 +6285,7 @@ async function createServer() {
       {
         id: 'testnet-lot-maize-03',
         farmerId: TESTNET_SELLER_UID,
-        farmName: 'AgriPi Payment Test Desk',
+        farmName: 'Agric on Pi Payment Test Desk',
         cropName: '[TEST] Yellow Feed Maize',
         category: 'Grains & Cereals',
         qualityGrade: 'Standard Bulk',
@@ -6307,7 +6307,7 @@ async function createServer() {
       {
         id: 'testnet-lot-coffee-04',
         farmerId: TESTNET_SELLER_UID,
-        farmName: 'AgriPi Payment Test Desk',
+        farmName: 'Agric on Pi Payment Test Desk',
         cropName: '[TEST] Washed Arabica Coffee',
         category: 'Cash Crops',
         qualityGrade: 'Organic Certified',
@@ -6328,7 +6328,7 @@ async function createServer() {
       {
         id: 'testnet-lot-flour-05',
         farmerId: TESTNET_SELLER_UID,
-        farmName: 'AgriPi Payment Test Desk',
+        farmName: 'Agric on Pi Payment Test Desk',
         cropName: '[TEST] Stone-Milled Cassava Flour',
         category: 'Finished Products',
         qualityGrade: 'Grade A Export',
@@ -6350,7 +6350,7 @@ async function createServer() {
       {
         id: 'testnet-lot-seeds-06',
         farmerId: TESTNET_SELLER_UID,
-        farmName: 'AgriPi Payment Test Desk',
+        farmName: 'Agric on Pi Payment Test Desk',
         cropName: '[TEST] Certified Hybrid Seed Pack',
         category: 'Farm Inputs',
         qualityGrade: 'Organic Certified',
@@ -6402,7 +6402,7 @@ async function createServer() {
   // Disabled in strict Pi Mainnet mode.
   app.post('/api/pi/testnet/seed', async (_req, res) => {
     res.status(403).json({
-      error: 'Simulated test products are disabled. AgriPi runs strictly on Pi Mainnet.',
+      error: 'Simulated test products are disabled. Agric on Pi runs strictly on Pi Mainnet.',
     });
   });
 
@@ -7005,7 +7005,7 @@ async function createServer() {
   const resendApiKey = (process.env.RESEND_API_KEY || '').trim();
   const alertFromEmail =
     sanitizeText(process.env.ALERT_FROM_EMAIL || '', 160) ||
-    'AgriPi Alerts <alerts@agripi.exchange>';
+    'Agric on Pi Alerts <alerts@agripi.exchange>';
   const emailProviderConfigured = Boolean(
     resendApiKey && resendApiKey !== 'MY_RESEND_API_KEY' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(
       alertFromEmail.includes('<')
@@ -7172,7 +7172,7 @@ async function createServer() {
           from: alertFromEmail,
           to: [params.to],
           subject: params.title,
-          text: `${params.body}\n\nOpen AgriPi Exchange: ${
+          text: `${params.body}\n\nOpen Agric on Pi: ${
             process.env.APP_URL || ''
           }${safePath}`,
         }),
@@ -7574,7 +7574,7 @@ async function createServer() {
         const triggerKey = `price:${rule.id}:${bestLot.id}:${bestLot.pricePerKgPi.toFixed(2)}`;
         if (!piStore.hasRecentAlertDispatch(rule.ownerId, triggerKey, cooldownMs)) {
           const directionLabel = rule.condition === 'below' ? '≤' : '≥';
-          const title = `AgriPi Price Alert: ${bestLot.cropName}`;
+          const title = `Agric on Pi Price Alert: ${bestLot.cropName}`;
           const body = `${bestLot.farmName} (${bestLot.region}) is ${bestLot.pricePerKgPi.toFixed(
             2
           )} π/kg — matched your target ${directionLabel} ${rule.targetPricePi.toFixed(
@@ -8171,8 +8171,8 @@ async function createServer() {
       alertId: 'test-alert',
       triggerKey: `test:${caller.uid}:${Date.now()}`,
       triggerType: 'test',
-      title: 'AgriPi Alert Test',
-      body: 'Background price & weather notifications are connected to your AgriPi watchlist.',
+      title: 'Agric on Pi Alert Test',
+      body: 'Background price & weather notifications are connected to your Agric on Pi watchlist.',
       url: '/#news',
       metadata: { test: true },
     });
@@ -8259,7 +8259,7 @@ async function createServer() {
           id,
           cropName,
           category,
-          farmName: farmName || 'AgriPi Farm',
+          farmName: farmName || 'Agric on Pi Farm',
           region: region || 'Global Corridor',
           pricePerKgPi,
           availableKg,
@@ -8992,7 +8992,7 @@ async function createServer() {
     const reviewedByName =
       sanitizeText(req.body?.reviewedByName, 100) ||
       caller.email ||
-      (caller.piUsername ? `@${caller.piUsername}` : 'AgriPi Support Admin');
+      (caller.piUsername ? `@${caller.piUsername}` : 'Agric on Pi Support Admin');
 
     const updatedTicket: ServerSupportTicket = {
       ...existingTicket,
@@ -9054,7 +9054,7 @@ async function createServer() {
     const reviewedByName =
       sanitizeText(req.body?.reviewedByName, 100) ||
       caller.email ||
-      (caller.piUsername ? `@${caller.piUsername}` : 'AgriPi Compliance Admin');
+      (caller.piUsername ? `@${caller.piUsername}` : 'Agric on Pi Compliance Admin');
     const nowMs = Date.now();
     const actionTaken = actionRaw as ServerModerationAction;
 
@@ -9151,7 +9151,7 @@ async function createServer() {
     const reviewedByName =
       sanitizeText(req.body?.reviewedByName, 100) ||
       caller.email ||
-      (caller.piUsername ? `@${caller.piUsername}` : 'AgriPi Compliance Admin');
+      (caller.piUsername ? `@${caller.piUsername}` : 'Agric on Pi Compliance Admin');
 
     const updated: ServerPiProducer = {
       ...existing,
@@ -9221,7 +9221,7 @@ async function createServer() {
     const arbitratedBy =
       sanitizeText(req.body?.arbitratedBy, 100) ||
       caller.email ||
-      (caller.piUsername ? `@${caller.piUsername}` : 'AgriPi Compliance Admin');
+      (caller.piUsername ? `@${caller.piUsername}` : 'Agric on Pi Compliance Admin');
 
     const isLiveOrder =
       order.paymentMode === 'mainnet' &&
@@ -9251,7 +9251,7 @@ async function createServer() {
         direction: decision,
         amountPi: order.totalPi,
         ...(decision === 'producer_release' ? { recipientUid: targetProducerUid } : {}),
-        memo: `AgriPi Admin Arbitration ${order.orderNumber}`,
+        memo: `Agric on Pi Admin Arbitration ${order.orderNumber}`,
       });
       settledPayout = payout;
       payoutUpdate = {
@@ -9326,35 +9326,35 @@ async function createServer() {
       renderComplianceHtmlPage({
         title: 'Terms of Service',
         subtitle:
-          'Terms governing wholesale agricultural listings, verified partner directories, and Pi Network escrow trade on AgriPi Wholesale Exchange.',
+          'Terms governing wholesale agricultural listings, verified partner directories, and Pi Network escrow trade on Agric on Pi Wholesale Exchange.',
         effectiveDate: '2026-12-05',
         activePath: '/terms',
         sections: [
           {
             heading: '1. Marketplace Scope, Eligibility & Operator Notice',
             paragraphs: [
-              'AgriPi Wholesale Exchange ("AgriPi") is a B2B agricultural commodity and cold-chain logistics marketplace enabling farmers, cooperatives, wholesale traders, distributors, and buyers to discover regional harvest supply and settle physical trade via Pi (π).',
+              'Agric on Pi ("Agric on Pi") is a B2B agricultural commodity and cold-chain logistics marketplace enabling farmers, cooperatives, wholesale traders, distributors, and buyers to discover regional harvest supply and settle physical trade via Pi (π).',
               'You must be at least 18 years old and possess legal authority to contract on behalf of yourself or your registered agricultural business. You are solely responsible for complying with local food safety, phytosanitary, and export regulations.',
             ],
           },
           {
             heading: '2. Pi Network Ecosystem & Escrow Conduct',
             paragraphs: [
-              'AgriPi integrates official Pi Network SDK v2.0 authentication and payment verification for commercial goods and logistics services. AgriPi is not a bank, securities broker, or fiat money transmitter; Pi funds remain tied strictly to verified commercial supply contracts.',
-              'All commercial orders initiated on AgriPi must settle through server-verified Pi Escrow. Soliciting off-platform payments or pressuring counterparties to bypass inspection windows violates these Terms and triggers immediate account suspension.',
+              'Agric on Pi integrates official Pi Network SDK v2.0 authentication and payment verification for commercial goods and logistics services. Agric on Pi is not a bank, securities broker, or fiat money transmitter; Pi funds remain tied strictly to verified commercial supply contracts.',
+              'All commercial orders initiated on Agric on Pi must settle through server-verified Pi Escrow. Soliciting off-platform payments or pressuring counterparties to bypass inspection windows violates these Terms and triggers immediate account suspension.',
             ],
           },
           {
             heading: '3. Merchant Accuracy, Prohibited Items & Moderation',
             paragraphs: [
               'Sellers must accurately represent crop grades, moisture inspection certificates, minimum order quantities, tonnage, and commercial pickup locators. Non-agricultural contraband, counterfeit inputs, and falsified KYC or lab documents are strictly prohibited.',
-              'AgriPi compliance administrators review safety reports and may pause listings, revoke partner verification badges, or freeze disputed escrows pending arbitration.',
+              'Agric on Pi compliance administrators review safety reports and may pause listings, revoke partner verification badges, or freeze disputed escrows pending arbitration.',
             ],
           },
           {
             heading: '4. Disclaimers, Limitation of Liability & Notices',
             paragraphs: [
-              'Wholesale trade involves physical agricultural goods and third-party haulage. To the maximum extent permitted by applicable law, AgriPi provides the marketplace platform "as is" and limits platform liability for transit delays or force-majeure crop loss to the disputed transaction administration fee, if any.',
+              'Wholesale trade involves physical agricultural goods and third-party haulage. To the maximum extent permitted by applicable law, Agric on Pi provides the marketplace platform "as is" and limits platform liability for transit delays or force-majeure crop loss to the disputed transaction administration fee, if any.',
               `Formal terms inquiries, legal notices, or merchant suspension appeals may be sent to ${supportEmail} or filed at /support.`,
             ],
           },
@@ -9369,14 +9369,14 @@ async function createServer() {
       renderComplianceHtmlPage({
         title: 'Privacy Policy',
         subtitle:
-          'How AgriPi collects, protects, uses, and deletes Pi Network identifiers, business KYC records, pickup locators, and alert subscriptions.',
+          'How Agric on Pi collects, protects, uses, and deletes Pi Network identifiers, business KYC records, pickup locators, and alert subscriptions.',
         effectiveDate: '2026-12-05',
         activePath: '/privacy',
         sections: [
           {
             heading: '1. Information We Collect',
             paragraphs: [
-              'Account & Identity Data: When authenticating with Pi Network SDK or Google Auth, AgriPi stores your verified Pi UID, Pi @username, display name, role, organization name, region, and optional email/phone supplied for contract coordination or requested alerts.',
+              'Account & Identity Data: When authenticating with Pi Network SDK or Google Auth, Agric on Pi stores your verified Pi UID, Pi @username, display name, role, organization name, region, and optional email/phone supplied for contract coordination or requested alerts.',
               'Trade & Compliance Data: Harvest listings, RFQs, escrow contracts, order chat messages, Proof-of-Delivery records, and optional business KYC registration numbers or export license files submitted by partners.',
               'Technical Data: Optional browser Web Push subscription endpoints (when explicitly enabled by you) and commercial pickup coordinates/digital codes.',
             ],
@@ -9384,8 +9384,8 @@ async function createServer() {
           {
             heading: '2. Strict KYC Privacy & No Sale of Personal Data',
             paragraphs: [
-              'AgriPi never sells, rents, or shares your personal information with third-party advertising networks or data brokers.',
-              'Business registration numbers and uploaded KYC license documents are stripped from all public marketplace and partner directory endpoints. Only the submitting partner owner and authorized AgriPi compliance administrators can view KYC documents via authenticated private endpoints.',
+              'Agric on Pi never sells, rents, or shares your personal information with third-party advertising networks or data brokers.',
+              'Business registration numbers and uploaded KYC license documents are stripped from all public marketplace and partner directory endpoints. Only the submitting partner owner and authorized Agric on Pi compliance administrators can view KYC documents via authenticated private endpoints.',
             ],
           },
           {
@@ -9419,7 +9419,7 @@ async function createServer() {
           {
             heading: '1. Funding & Inventory Reservation',
             paragraphs: [
-              'Staging a wholesale contract reserves the contracted tonnage from the harvest listing immediately. Buyers sign payment in the Pi Wallet SDK; AgriPi performs server-side approval and blockchain verification before marking the order escrow_funded.',
+              'Staging a wholesale contract reserves the contracted tonnage from the harvest listing immediately. Buyers sign payment in the Pi Wallet SDK; Agric on Pi performs server-side approval and blockchain verification before marking the order escrow_funded.',
             ],
           },
           {
@@ -9431,7 +9431,7 @@ async function createServer() {
           {
             heading: '3. Cargo Disputes & Neutral Arbitration',
             paragraphs: [
-              'If damaged cargo, weight shortage, or grade mismatch occurs prior to release, either party may open a dispute with photographic or lab evidence. Disputed escrows freeze settlement until resolved mutually or escalated to AgriPi Compliance Arbitration.',
+              'If damaged cargo, weight shortage, or grade mismatch occurs prior to release, either party may open a dispute with photographic or lab evidence. Disputed escrows freeze settlement until resolved mutually or escalated to Agric on Pi Compliance Arbitration.',
               `Verified compliance administrators review waybills, moisture certificates, and POD records before executing an App-to-User producer release or full buyer refund. Escalation desk: ${supportEmail}.`,
             ],
           },
@@ -9571,7 +9571,7 @@ async function createServer() {
           {
             heading: '3. Pi Network Mainnet Diagnostics',
             paragraphs: [
-              'AgriPi runs exclusively inside Pi Browser SDK v2.0 on Pi Mainnet. Domain verification is exposed at /validation-key.txt and service health is published at /api/health.',
+              'Agric on Pi runs exclusively inside Pi Browser SDK v2.0 on Pi Mainnet. Domain verification is exposed at /validation-key.txt and service health is published at /api/health.',
             ],
           },
         ],
@@ -9613,7 +9613,7 @@ async function createServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`AgriPi server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Agric on Pi server listening on http://0.0.0.0:${PORT}`);
   });
 
   // Periodic background price & weather alert evaluator (runs even when users close the app)

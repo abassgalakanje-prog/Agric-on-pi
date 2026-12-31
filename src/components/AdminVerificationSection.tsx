@@ -1659,7 +1659,7 @@ export const AdminVerificationSection: React.FC<AdminVerificationSectionProps> =
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <a
                             href={`mailto:${ticket.requesterEmail}?subject=${encodeURIComponent(
-                              `Re: AgriPi Support Request ${ticket.ticketNumber}`
+                              `Re: Agric on Pi Support Request ${ticket.ticketNumber}`
                             )}`}
                             className="px-3 py-2 text-xs font-medium bg-white border border-[#D4D8D0] text-[#18221D] rounded-lg hover:border-[#1B4332] whitespace-nowrap"
                           >

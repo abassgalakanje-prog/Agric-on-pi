@@ -607,7 +607,7 @@ export const OrderManifestDrawer: React.FC<OrderManifestDrawerProps> = ({
                       </span>
                     </div>
                     <p className="text-[11px] text-[#4A5A52] leading-relaxed">
-                      100% of AgriPi wholesale payments settle exclusively via Pi Network Escrow until arrival weight &amp; quality inspection is confirmed.
+                      100% of Agric on Pi wholesale payments settle exclusively via Pi Network Escrow until arrival weight &amp; quality inspection is confirmed.
                     </p>
                     {!hasPiSession && (
                       <p className="text-[11px] text-[#92400E] bg-[#FFFBEB] border border-[#FDE68A] rounded-md px-2.5 py-1.5">

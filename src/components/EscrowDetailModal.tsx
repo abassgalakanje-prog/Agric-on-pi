@@ -1361,7 +1361,7 @@ export const EscrowDetailModal: React.FC<EscrowDetailModalProps> = ({
                 <div className="pt-3 border-t border-[#FDE68A] space-y-2">
                   {order.disputeEscalated ? (
                     <p className="text-xs font-medium text-[#92400E]">
-                      This contract has been escalated to the AgriPi Admin Arbitration Queue.
+                      This contract has been escalated to the Agric on Pi Admin Arbitration Queue.
                     </p>
                   ) : (
                     <>
