@@ -1,0 +1,1476 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, Pi Network wallet binding, and GhanaPostGPS/accepted locator details for farmers, traders, distributors, and consumers.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["farmer", "trader", "distributor", "consumer", "buyer"]
+        },
+        "organization": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "piUsername": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "piUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "piWalletAddress": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "ghanaPostGps": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "plusCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "what3words": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "landmark": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "organization", "region", "createdAt", "updatedAt"]
+    },
+    "Producer": {
+      "title": "Producer",
+      "description": "Public directory profile with GhanaPostGPS and accepted locators for farmers, wholesale buyers, and local distributors.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "partnerType": {
+          "type": "string",
+          "enum": ["farmer", "distributor", "buyer"]
+        },
+        "region": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "specialty": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "capacityTonsPerMonth": {
+          "type": "number"
+        },
+        "deliveryRadiusKm": {
+          "type": "number"
+        },
+        "coldChainAvailable": {
+          "type": "boolean"
+        },
+        "ghanaPostGps": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "plusCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "what3words": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "landmark": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "businessRegNumber": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "kycDocs": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "url": { "type": "string", "minLength": 20, "maxLength": 160, "pattern": "^/api/uploads/upl_[a-f0-9]{16,32}\\.(jpg|png|webp|pdf)$" },
+              "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp", "application/pdf"] },
+              "sizeBytes": { "type": "number" },
+              "uploadedAtMs": { "type": "number" }
+            },
+            "required": ["id", "url", "name", "mimeType", "sizeBytes", "uploadedAtMs"]
+          }
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["pending", "verified", "rejected"]
+        },
+        "verificationNotes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "reviewedByName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "businessName",
+        "partnerType",
+        "region",
+        "specialty",
+        "capacityTonsPerMonth",
+        "deliveryRadiusKm",
+        "coldChainAvailable",
+        "verificationStatus",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HarvestListing": {
+      "title": "HarvestListing",
+      "description": "Wholesale agricultural harvest lot with farm-gate GhanaPostGPS and GPS locators listed on Pi Mainnet.",
+      "type": "object",
+      "properties": {
+        "farmerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmerPiUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmerPiUsername": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "farmName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "cropName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Grains & Cereals",
+            "Fresh Produce",
+            "Root & Tubers",
+            "Cash Crops",
+            "Finished Products",
+            "Farm Inputs"
+          ]
+        },
+        "qualityGrade": {
+          "type": "string",
+          "enum": ["Grade A Export", "Organic Certified", "Standard Bulk"]
+        },
+        "pricePerKgPi": {
+          "type": "number"
+        },
+        "moqKg": {
+          "type": "number"
+        },
+        "availableKg": {
+          "type": "number"
+        },
+        "harvestDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "region": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "ghanaPostGps": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "plusCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "landmark": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "imageKey": {
+          "type": "string",
+          "enum": [
+            "maize",
+            "tomatoes",
+            "coffee",
+            "cassava",
+            "hero",
+            "finished_flour",
+            "finished_oils",
+            "farm_seeds",
+            "farm_equipment"
+          ]
+        },
+        "packagingNotes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "harvestPhotos": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "url": { "type": "string", "minLength": 20, "maxLength": 160, "pattern": "^/api/uploads/upl_[a-f0-9]{16,32}\\.(jpg|png|webp|pdf)$" },
+              "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp", "application/pdf"] },
+              "sizeBytes": { "type": "number" },
+              "uploadedAtMs": { "type": "number" }
+            },
+            "required": ["id", "url", "name", "mimeType", "sizeBytes", "uploadedAtMs"]
+          }
+        },
+        "inspectionDocs": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "url": { "type": "string", "minLength": 20, "maxLength": 160, "pattern": "^/api/uploads/upl_[a-f0-9]{16,32}\\.(jpg|png|webp|pdf)$" },
+              "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp", "application/pdf"] },
+              "sizeBytes": { "type": "number" },
+              "uploadedAtMs": { "type": "number" }
+            },
+            "required": ["id", "url", "name", "mimeType", "sizeBytes", "uploadedAtMs"]
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused", "sold_out"]
+        },
+        "lastOrderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "farmerId",
+        "farmName",
+        "cropName",
+        "category",
+        "qualityGrade",
+        "pricePerKgPi",
+        "moqKg",
+        "availableKg",
+        "harvestDate",
+        "region",
+        "imageKey",
+        "packagingNotes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WholesaleOrder": {
+      "title": "WholesaleOrder",
+      "description": "Wholesale purchase order with Pi Mainnet escrow settlement and pickup/delivery GhanaPostGPS locators.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "shipmentBatchId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "farmerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "listingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "quantityKg": {
+          "type": "number"
+        },
+        "unitPricePi": {
+          "type": "number"
+        },
+        "totalPi": {
+          "type": "number"
+        },
+        "logisticsMode": {
+          "type": "string",
+          "enum": ["local_distributor", "farm_pickup"]
+        },
+        "distributorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "distributorOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "distributorName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "deliveryRegion": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "pickupGhanaPostGps": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "deliveryGhanaPostGps": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "deliveryPlusCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "deliveryLandmark": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_pi_payment", "escrow_funded", "in_transit", "disputed", "delivered", "refunded", "cancelled"]
+        },
+        "piPaymentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "piTxId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["mainnet", "sandbox"]
+        },
+        "fundingSlaHours": {
+          "type": "number"
+        },
+        "dispatchSlaHours": {
+          "type": "number"
+        },
+        "escrowInspectionHours": {
+          "type": "number"
+        },
+        "escrowReleaseCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16
+        },
+        "verifiedReleaseCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16
+        },
+        "deliveryConfirmedVia": {
+          "type": "string",
+          "enum": ["manual", "qr_scan"]
+        },
+        "deliveryConfirmedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deliveryConfirmedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "buyerPiUsername": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "buyerPiUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmerPiUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmerPiWallet": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "piPayoutPaymentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "piPayoutTxId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "piPayoutDirection": {
+          "type": "string",
+          "enum": ["producer_release", "buyer_refund"]
+        },
+        "piPayoutRecipientUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "piPayoutStatus": {
+          "type": "string",
+          "enum": ["completed"]
+        },
+        "piPayoutAmountPi": {
+          "type": "number"
+        },
+        "piPayoutAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "dispatchNotes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "disputeReason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "disputeEvidence": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "url": { "type": "string", "minLength": 20, "maxLength": 160, "pattern": "^/api/uploads/upl_[a-f0-9]{16,32}\\.(jpg|png|webp|pdf)$" },
+              "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp", "application/pdf"] },
+              "sizeBytes": { "type": "number" },
+              "uploadedAtMs": { "type": "number" }
+            },
+            "required": ["id", "url", "name", "mimeType", "sizeBytes", "uploadedAtMs"]
+          }
+        },
+        "disputeEscalated": {
+          "type": "boolean"
+        },
+        "disputeEscalatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "disputeEscalationNotes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "disputeArbitratedBy": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "disputeArbitrationNotes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "proofOfDeliveryPhotos": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "url": { "type": "string", "minLength": 20, "maxLength": 160, "pattern": "^/api/uploads/upl_[a-f0-9]{16,32}\\.(jpg|png|webp|pdf)$" },
+              "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp", "application/pdf"] },
+              "sizeBytes": { "type": "number" },
+              "uploadedAtMs": { "type": "number" }
+            },
+            "required": ["id", "url", "name", "mimeType", "sizeBytes", "uploadedAtMs"]
+          }
+        },
+        "proofOfDeliverySignatureUrl": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 160,
+          "pattern": "^/api/uploads/upl_[a-f0-9]{16,32}\\.png$"
+        },
+        "proofOfDeliverySignerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "resolutionNotes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "rfqChatId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rfqMessageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "escrowFundedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "dispatchedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "escrowClosedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "slaOutcome": {
+          "type": "string",
+          "enum": [
+            "auto_cancelled_unpaid",
+            "auto_refunded_dispatch_overdue",
+            "auto_released_inspection_expired"
+          ]
+        },
+        "slaEnforcedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "carrierVehiclePlate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "carrierDriverName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "carrierDriverPhone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "estimatedArrivalAtMs": {
+          "type": "number"
+        },
+        "trackingStage": {
+          "type": "string",
+          "enum": [
+            "staged_at_farm",
+            "departed_origin",
+            "hub_checkpoint",
+            "customs_inspection",
+            "out_for_delivery",
+            "arrived_dropoff"
+          ]
+        },
+        "lastCheckpointLabel": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "lastCheckpointAtMs": {
+          "type": "number"
+        },
+        "liveLocationLat": {
+          "type": "number"
+        },
+        "liveLocationLng": {
+          "type": "number"
+        },
+        "liveLocationUpdatedAtMs": {
+          "type": "number"
+        },
+        "liveLocationSharing": {
+          "type": "boolean"
+        },
+        "coldChainTargetMinC": {
+          "type": "number"
+        },
+        "coldChainTargetMaxC": {
+          "type": "number"
+        },
+        "coldChainMaxHumidityPct": {
+          "type": "number"
+        },
+        "latestTempC": {
+          "type": "number"
+        },
+        "latestHumidityPct": {
+          "type": "number"
+        },
+        "coldChainBreachCount": {
+          "type": "number"
+        },
+        "trackingEventCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderNumber",
+        "buyerId",
+        "buyerName",
+        "farmerId",
+        "farmName",
+        "listingId",
+        "cropName",
+        "quantityKg",
+        "unitPricePi",
+        "totalPi",
+        "logisticsMode",
+        "distributorName",
+        "deliveryRegion",
+        "status",
+        "piPaymentId",
+        "piTxId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PriceAlertRule": {
+      "title": "PriceAlertRule",
+      "description": "User-configured market pricing threshold and regional weather alert subscription.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropQuery": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "All",
+            "Grains & Cereals",
+            "Fresh Produce",
+            "Root & Tubers",
+            "Cash Crops",
+            "Finished Products",
+            "Farm Inputs"
+          ]
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["below", "above"]
+        },
+        "targetPricePi": {
+          "type": "number"
+        },
+        "region": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "rainAlertEnabled": {
+          "type": "boolean"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "cropQuery",
+        "category",
+        "condition",
+        "targetPricePi",
+        "region",
+        "rainAlertEnabled",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Two-party trade and logistics chat thread between farmers, traders, distributors, and consumers.",
+      "type": "object",
+      "properties": {
+        "participantAId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantAName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "participantARole": {
+          "type": "string",
+          "enum": ["farmer", "trader", "distributor", "consumer", "buyer"]
+        },
+        "participantBId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantBName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "participantBRole": {
+          "type": "string",
+          "enum": ["farmer", "trader", "distributor", "consumer", "buyer"]
+        },
+        "contextType": {
+          "type": "string",
+          "enum": ["direct", "listing", "order", "partner"]
+        },
+        "contextId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "contextLabel": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "lastMessageText": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "lastSenderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lastMessageAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "participantAId",
+        "participantAName",
+        "participantARole",
+        "participantBId",
+        "participantBName",
+        "participantBRole",
+        "contextType",
+        "lastMessageText",
+        "lastSenderId",
+        "lastMessageAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual immutable message belonging to a two-party ChatThread.",
+      "type": "object",
+      "properties": {
+        "chatId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantAId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantBId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["farmer", "trader", "distributor", "consumer", "buyer"]
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "messageType": {
+          "type": "string",
+          "enum": ["text", "rfq_quote"]
+        },
+        "quote": {
+          "type": "object",
+          "properties": {
+            "listingId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9_\\-]+$"
+            },
+            "cropName": { "type": "string", "minLength": 2, "maxLength": 100 },
+            "farmName": { "type": "string", "minLength": 2, "maxLength": 100 },
+            "farmerId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9_\\-]+$"
+            },
+            "buyerId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9_\\-]+$"
+            },
+            "quantityKg": { "type": "number" },
+            "unitPricePi": { "type": "number" },
+            "listedUnitPricePi": { "type": "number" },
+            "totalPi": { "type": "number" },
+            "logisticsMode": { "type": "string", "enum": ["local_distributor", "farm_pickup"] },
+            "escrowInspectionHours": { "type": "number" },
+            "notes": { "type": "string", "maxLength": 240 },
+            "status": {
+              "type": "string",
+              "enum": ["open", "accepted", "declined", "countered", "converted"]
+            },
+            "respondedByUid": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9_\\-]+$"
+            },
+            "respondedAtMs": { "type": "number" },
+            "orderId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9_\\-]+$"
+            },
+            "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32 }
+          },
+          "required": [
+            "listingId",
+            "cropName",
+            "farmName",
+            "farmerId",
+            "buyerId",
+            "quantityKg",
+            "unitPricePi",
+            "listedUnitPricePi",
+            "totalPi",
+            "logisticsMode",
+            "escrowInspectionHours",
+            "status"
+          ]
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "chatId",
+        "participantAId",
+        "participantBId",
+        "senderId",
+        "senderName",
+        "senderRole",
+        "body",
+        "createdAt"
+      ]
+    },
+    "DistributorReview": {
+      "title": "DistributorReview",
+      "description": "Verified farmer star rating and delivery feedback for a local distributor after order delivery confirmation.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "distributorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "distributorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "farmerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "rating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "deliveryRegion": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "distributorId",
+        "distributorName",
+        "farmerId",
+        "farmerName",
+        "rating",
+        "comment",
+        "deliveryRegion",
+        "createdAt"
+      ]
+    },
+    "TradePriceRecord": {
+      "title": "TradePriceRecord",
+      "description": "Zero-PII settled trade price record captured 1:1 upon wholesale order delivery for genuine 30-day commodity market history.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "listingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "cropKey": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Grains & Cereals",
+            "Fresh Produce",
+            "Root & Tubers",
+            "Cash Crops",
+            "Finished Products",
+            "Farm Inputs"
+          ]
+        },
+        "region": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "unitPricePi": {
+          "type": "number"
+        },
+        "quantityKg": {
+          "type": "number"
+        },
+        "totalPi": {
+          "type": "number"
+        },
+        "dateIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "settledAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "listingId",
+        "cropName",
+        "cropKey",
+        "category",
+        "region",
+        "unitPricePi",
+        "quantityKg",
+        "totalPi",
+        "dateIso",
+        "settledAtMs",
+        "createdAt"
+      ]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "User-submitted safety or compliance report against a harvest listing or directory partner for admin review.",
+      "type": "object",
+      "properties": {
+        "reporterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["listing", "partner"]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "counterfeit_docs",
+            "off_platform_payment",
+            "misleading_grade",
+            "non_delivery",
+            "spam_or_abuse"
+          ]
+        },
+        "details": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved", "dismissed"]
+        },
+        "actionTaken": {
+          "type": "string",
+          "enum": ["none", "pause_listing", "reject_partner"]
+        },
+        "reviewedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "reviewNotes": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAtMs": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "reporterId",
+        "reporterName",
+        "targetType",
+        "targetId",
+        "targetLabel",
+        "reason",
+        "details",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShipmentTrackingEvent": {
+      "title": "ShipmentTrackingEvent",
+      "description": "Immutable transit waypoint, live carrier GPS ping, ETA update, and cold-chain temperature/humidity log attached to an active wholesale order.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["checkpoint", "gps_ping", "cold_chain_log", "eta_update"]
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "staged_at_farm",
+            "departed_origin",
+            "hub_checkpoint",
+            "customs_inspection",
+            "out_for_delivery",
+            "arrived_dropoff"
+          ]
+        },
+        "checkpointLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "ghanaPostGps": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "plusCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "temperatureC": {
+          "type": "number"
+        },
+        "humidityPct": {
+          "type": "number"
+        },
+        "coldChainAlert": {
+          "type": "boolean"
+        },
+        "estimatedArrivalAtMs": {
+          "type": "number"
+        },
+        "carrierVehiclePlate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "carrierDriverName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "carrierDriverPhone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "recordedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recordedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "recordedByRole": {
+          "type": "string",
+          "enum": ["farmer", "distributor", "buyer", "admin"]
+        },
+        "recordedAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "eventType",
+        "checkpointLabel",
+        "recordedByUid",
+        "recordedByName",
+        "recordedByRole",
+        "recordedAtMs",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles, Pi Network wallet bindings, and digital locators."
+    },
+    "/producers/{producerId}": {
+      "schema": { "$ref": "#/entities/Producer" },
+      "description": "Public directory of farmers, buyers, and local distributors with GhanaPostGPS and accepted locators."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/HarvestListing" },
+      "description": "Wholesale harvest lots available for direct procurement on Pi Mainnet."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/WholesaleOrder" },
+      "description": "Wholesale purchase orders, Pi Mainnet escrow settlement, and pickup/delivery locators."
+    },
+    "/orders/{orderId}/trackingEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/ShipmentTrackingEvent" },
+      "description": "Append-only live shipment waypoints, carrier GPS pings, ETA updates, and cold-chain temperature/humidity logs."
+    },
+    "/priceAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/PriceAlertRule" },
+      "description": "Private user market pricing and regional weather alert rules."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Two-party trade and logistics chat threads."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Immutable chat messages scoped strictly to thread participants."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/DistributorReview" },
+      "description": "Publicly readable verified distributor ratings and farmer delivery feedback."
+    },
+    "/marketPriceHistory/{tradeId}": {
+      "schema": { "$ref": "#/entities/TradePriceRecord" },
+      "description": "Publicly readable zero-PII daily settled commodity trade price ledger."
+    },
+    "/moderationReports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Safety and compliance moderation reports submitted by marketplace members and resolved by admins."
+    }
+  }
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AgriPi">
+  <rect width="512" height="512" rx="112" fill="#1B4332"/>
+  <rect x="36" y="36" width="440" height="440" rx="88" fill="none" stroke="#2D6A4F" stroke-width="8"/>
+  <path d="M256 108c-62 38-96 96-96 154 0 46 30 82 72 94v48h48v-48c42-12 72-48 72-94 0-58-34-116-96-154z" fill="#2D6A4F"/>
+  <text x="256" y="300" text-anchor="middle" font-family="Georgia, serif" font-size="184" font-weight="700" fill="#F8F8F6">π</text>
+  <circle cx="388" cy="128" r="24" fill="#D97706"/>
+</svg>

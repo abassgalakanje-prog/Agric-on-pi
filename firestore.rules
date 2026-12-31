@@ -1,0 +1,1401 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'abassgalakanje@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isAssignedOrderDistributor(orderData) {
+      return orderData.logisticsMode == 'local_distributor' && (
+        (('distributorOwnerId' in orderData) && orderData.distributorOwnerId == request.auth.uid) ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'distributor' &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.organization == orderData.distributorName
+        )
+      );
+    }
+
+    function hasActivePartnerRegistrationDoc(docId, uid) {
+      return exists(/databases/$(database)/documents/producers/$(docId))
+        && get(/databases/$(database)/documents/producers/$(docId)).data.ownerId == uid
+        && get(/databases/$(database)/documents/producers/$(docId)).data.verificationStatus in ['pending', 'verified'];
+    }
+
+    function hasActivePartnerRegistration(uid) {
+      return (uid.size() > 16 && hasActivePartnerRegistrationDoc('partner-' + uid[0:16], uid))
+        || (uid.size() <= 16 && hasActivePartnerRegistrationDoc('partner-' + uid, uid));
+    }
+
+    function isCompactId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128;
+    }
+
+    function isValidLocatorStrings(data) {
+      return (!('ghanaPostGps' in data) || (data.ghanaPostGps is string && data.ghanaPostGps.size() <= 20))
+        && (!('plusCode' in data) || (data.plusCode is string && data.plusCode.size() <= 32))
+        && (!('what3words' in data) || (data.what3words is string && data.what3words.size() <= 80))
+        && (!('landmark' in data) || (data.landmark is string && data.landmark.size() <= 120))
+        && (!('latitude' in data) || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90))
+        && (!('longitude' in data) || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180));
+    }
+
+    function isValidUploadUrl(url) {
+      return url is string
+        && url.size() >= 20
+        && url.size() <= 160
+        && url.matches('^/api/uploads/upl_[a-f0-9]{16,32}\\.(jpg|png|webp|pdf)$');
+    }
+
+    function isValidSignatureUrl(url) {
+      return url is string
+        && url.size() >= 20
+        && url.size() <= 160
+        && url.matches('^/api/uploads/upl_[a-f0-9]{16,32}\\.png$');
+    }
+
+    function isValidMediaAttachment(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'url', 'name', 'mimeType', 'sizeBytes', 'uploadedAtMs'])
+        && item.keys().hasOnly(['id', 'url', 'name', 'mimeType', 'sizeBytes', 'uploadedAtMs'])
+        && isValidId(item.id)
+        && isValidUploadUrl(item.url)
+        && item.name is string && item.name.size() >= 1 && item.name.size() <= 120
+        && item.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+        && item.sizeBytes is number && item.sizeBytes >= 1 && item.sizeBytes <= 4500000
+        && item.uploadedAtMs is number && item.uploadedAtMs >= 0;
+    }
+
+    function isValidMediaList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || isValidMediaAttachment(arr[0]))
+        && (arr.size() < 2 || (arr[1] is map && ('url' in arr[1]) && isValidUploadUrl(arr[1].url)))
+        && (arr.size() < 3 || (arr[2] is map && ('url' in arr[2]) && isValidUploadUrl(arr[2].url)))
+        && (arr.size() < 4 || (arr[3] is map && ('url' in arr[3]) && isValidUploadUrl(arr[3].url)));
+    }
+
+    // 3. Entity Validation Blueprints (Anti-Update-Gap)
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'organization', 'region', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'role', 'organization', 'region',
+          'piUsername', 'piUid', 'piWalletAddress', 'phone',
+          'ghanaPostGps', 'plusCode', 'what3words', 'landmark', 'latitude', 'longitude',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role in ['farmer', 'trader', 'distributor', 'consumer', 'buyer']
+        && data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 100
+        && data.region is string && data.region.size() >= 1 && data.region.size() <= 80
+        && (!('piUsername' in data) || (data.piUsername is string && data.piUsername.size() <= 64))
+        && (!('piUid' in data) || isValidId(data.piUid))
+        && (!('piWalletAddress' in data) || (data.piWalletAddress is string && data.piWalletAddress.size() <= 128))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && isValidLocatorStrings(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProducer(data) {
+      return data.keys().hasAll([
+          'ownerId', 'businessName', 'partnerType', 'region', 'specialty',
+          'capacityTonsPerMonth', 'deliveryRadiusKm', 'coldChainAvailable',
+          'verificationStatus', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'businessName', 'partnerType', 'region', 'specialty',
+          'capacityTonsPerMonth', 'deliveryRadiusKm', 'coldChainAvailable',
+          'ghanaPostGps', 'plusCode', 'what3words', 'landmark', 'latitude', 'longitude',
+          'businessRegNumber', 'kycDocs',
+          'verificationStatus', 'verificationNotes', 'reviewedByName', 'reviewedAt',
+          'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 100
+        && data.partnerType in ['farmer', 'distributor', 'buyer']
+        && data.region is string && data.region.size() >= 2 && data.region.size() <= 80
+        && data.specialty is string && data.specialty.size() >= 2 && data.specialty.size() <= 120
+        && data.capacityTonsPerMonth is number && data.capacityTonsPerMonth >= 0 && data.capacityTonsPerMonth <= 100000
+        && data.deliveryRadiusKm is number && data.deliveryRadiusKm >= 0 && data.deliveryRadiusKm <= 5000
+        && data.coldChainAvailable is bool
+        && isValidLocatorStrings(data)
+        && (!('businessRegNumber' in data) || (data.businessRegNumber is string && data.businessRegNumber.size() <= 64))
+        && (!('kycDocs' in data) || isValidMediaList(data.kycDocs, 3))
+        && data.verificationStatus in ['pending', 'verified', 'rejected']
+        && (!('verificationNotes' in data) || (data.verificationNotes is string && data.verificationNotes.size() <= 300))
+        && (!('reviewedByName' in data) || (data.reviewedByName is string && data.reviewedByName.size() <= 100))
+        && (!('reviewedAt' in data) || data.reviewedAt is timestamp)
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHarvestListing(data) {
+      return data.keys().hasAll([
+          'farmerId', 'farmName', 'cropName', 'category', 'qualityGrade',
+          'pricePerKgPi', 'moqKg', 'availableKg', 'harvestDate', 'region',
+          'imageKey', 'packagingNotes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'farmerId', 'farmerPiUid', 'farmerPiUsername', 'farmName', 'cropName', 'category', 'qualityGrade',
+          'pricePerKgPi', 'moqKg', 'availableKg', 'harvestDate', 'region',
+          'ghanaPostGps', 'plusCode', 'landmark', 'latitude', 'longitude',
+          'imageKey', 'harvestPhotos', 'inspectionDocs',
+          'packagingNotes', 'status', 'lastOrderId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.farmerId)
+        && (!('farmerPiUid' in data) || isValidId(data.farmerPiUid))
+        && (!('farmerPiUsername' in data) || (data.farmerPiUsername is string && data.farmerPiUsername.size() <= 64))
+        && data.farmName is string && data.farmName.size() >= 2 && data.farmName.size() <= 100
+        && data.cropName is string && data.cropName.size() >= 2 && data.cropName.size() <= 100
+        && data.category in ['Grains & Cereals', 'Fresh Produce', 'Root & Tubers', 'Cash Crops', 'Finished Products', 'Farm Inputs']
+        && data.qualityGrade in ['Grade A Export', 'Organic Certified', 'Standard Bulk']
+        && data.pricePerKgPi is number && data.pricePerKgPi > 0 && data.pricePerKgPi <= 100000
+        && data.moqKg is number && data.moqKg > 0 && data.moqKg <= 1000000
+        && data.availableKg is number && data.availableKg >= 0 && data.availableKg <= 10000000
+        && data.harvestDate is string && data.harvestDate.size() >= 4 && data.harvestDate.size() <= 32
+        && data.region is string && data.region.size() >= 2 && data.region.size() <= 80
+        && (!('ghanaPostGps' in data) || (data.ghanaPostGps is string && data.ghanaPostGps.size() <= 20))
+        && (!('plusCode' in data) || (data.plusCode is string && data.plusCode.size() <= 32))
+        && (!('landmark' in data) || (data.landmark is string && data.landmark.size() <= 120))
+        && (!('latitude' in data) || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90))
+        && (!('longitude' in data) || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180))
+        && data.imageKey in ['maize', 'tomatoes', 'coffee', 'cassava', 'hero', 'finished_flour', 'finished_oils', 'farm_seeds', 'farm_equipment']
+        && (!('harvestPhotos' in data) || isValidMediaList(data.harvestPhotos, 4))
+        && (!('inspectionDocs' in data) || isValidMediaList(data.inspectionDocs, 3))
+        && data.packagingNotes is string && data.packagingNotes.size() <= 400
+        && data.status in ['active', 'paused', 'sold_out']
+        && (!('lastOrderId' in data) || isValidId(data.lastOrderId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderTrackingSummary(data) {
+      return (!('carrierVehiclePlate' in data) || (data.carrierVehiclePlate is string && data.carrierVehiclePlate.size() <= 32))
+        && (!('carrierDriverName' in data) || (data.carrierDriverName is string && data.carrierDriverName.size() <= 80))
+        && (!('carrierDriverPhone' in data) || (data.carrierDriverPhone is string && data.carrierDriverPhone.size() <= 32))
+        && (!('estimatedArrivalAtMs' in data) || (data.estimatedArrivalAtMs is number && data.estimatedArrivalAtMs >= 0))
+        && (!('trackingStage' in data) || data.trackingStage in ['staged_at_farm', 'departed_origin', 'hub_checkpoint', 'customs_inspection', 'out_for_delivery', 'arrived_dropoff'])
+        && (!('lastCheckpointLabel' in data) || (data.lastCheckpointLabel is string && data.lastCheckpointLabel.size() <= 140))
+        && (!('lastCheckpointAtMs' in data) || (data.lastCheckpointAtMs is number && data.lastCheckpointAtMs >= 0))
+        && (!('liveLocationLat' in data) || (data.liveLocationLat is number && data.liveLocationLat >= -90 && data.liveLocationLat <= 90))
+        && (!('liveLocationLng' in data) || (data.liveLocationLng is number && data.liveLocationLng >= -180 && data.liveLocationLng <= 180))
+        && (!('liveLocationUpdatedAtMs' in data) || (data.liveLocationUpdatedAtMs is number && data.liveLocationUpdatedAtMs >= 0))
+        && (!('liveLocationSharing' in data) || data.liveLocationSharing is bool)
+        && (!('coldChainTargetMinC' in data) || (data.coldChainTargetMinC is number && data.coldChainTargetMinC >= -40 && data.coldChainTargetMinC <= 50))
+        && (!('coldChainTargetMaxC' in data) || (data.coldChainTargetMaxC is number && data.coldChainTargetMaxC >= -40 && data.coldChainTargetMaxC <= 50))
+        && (!('coldChainMaxHumidityPct' in data) || (data.coldChainMaxHumidityPct is number && data.coldChainMaxHumidityPct >= 0 && data.coldChainMaxHumidityPct <= 100))
+        && (!('latestTempC' in data) || (data.latestTempC is number && data.latestTempC >= -50 && data.latestTempC <= 80))
+        && (!('latestHumidityPct' in data) || (data.latestHumidityPct is number && data.latestHumidityPct >= 0 && data.latestHumidityPct <= 100))
+        && (!('coldChainBreachCount' in data) || (data.coldChainBreachCount is number && data.coldChainBreachCount >= 0 && data.coldChainBreachCount <= 10000))
+        && (!('trackingEventCount' in data) || (data.trackingEventCount is number && data.trackingEventCount >= 0 && data.trackingEventCount <= 10000));
+    }
+
+    function isValidTrackingEvent(data) {
+      return data.keys().hasAll([
+          'orderId', 'eventType', 'checkpointLabel',
+          'recordedByUid', 'recordedByName', 'recordedByRole', 'recordedAtMs', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'eventType', 'stage', 'checkpointLabel',
+          'ghanaPostGps', 'plusCode', 'latitude', 'longitude',
+          'temperatureC', 'humidityPct', 'coldChainAlert',
+          'estimatedArrivalAtMs', 'carrierVehiclePlate', 'carrierDriverName', 'carrierDriverPhone',
+          'notes', 'recordedByUid', 'recordedByName', 'recordedByRole', 'recordedAtMs', 'createdAt'
+        ])
+        && isValidId(data.orderId)
+        && data.eventType in ['checkpoint', 'gps_ping', 'cold_chain_log', 'eta_update']
+        && (!('stage' in data) || data.stage in ['staged_at_farm', 'departed_origin', 'hub_checkpoint', 'customs_inspection', 'out_for_delivery', 'arrived_dropoff'])
+        && data.checkpointLabel is string && data.checkpointLabel.size() >= 2 && data.checkpointLabel.size() <= 140
+        && (!('ghanaPostGps' in data) || (data.ghanaPostGps is string && data.ghanaPostGps.size() <= 20))
+        && (!('plusCode' in data) || (data.plusCode is string && data.plusCode.size() <= 32))
+        && (!('latitude' in data) || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90))
+        && (!('longitude' in data) || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180))
+        && (!('temperatureC' in data) || (data.temperatureC is number && data.temperatureC >= -50 && data.temperatureC <= 80))
+        && (!('humidityPct' in data) || (data.humidityPct is number && data.humidityPct >= 0 && data.humidityPct <= 100))
+        && (!('coldChainAlert' in data) || data.coldChainAlert is bool)
+        && (!('estimatedArrivalAtMs' in data) || (data.estimatedArrivalAtMs is number && data.estimatedArrivalAtMs >= 0))
+        && (!('carrierVehiclePlate' in data) || (data.carrierVehiclePlate is string && data.carrierVehiclePlate.size() <= 32))
+        && (!('carrierDriverName' in data) || (data.carrierDriverName is string && data.carrierDriverName.size() <= 80))
+        && (!('carrierDriverPhone' in data) || (data.carrierDriverPhone is string && data.carrierDriverPhone.size() <= 32))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && isValidId(data.recordedByUid)
+        && data.recordedByName is string && data.recordedByName.size() >= 1 && data.recordedByName.size() <= 100
+        && data.recordedByRole in ['farmer', 'distributor', 'buyer', 'admin']
+        && data.recordedAtMs is number && data.recordedAtMs >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWholesaleOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'buyerId', 'buyerName', 'farmerId', 'farmName',
+          'listingId', 'cropName', 'quantityKg', 'unitPricePi', 'totalPi',
+          'logisticsMode', 'distributorName', 'deliveryRegion', 'status',
+          'piPaymentId', 'piTxId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'shipmentBatchId', 'buyerId', 'buyerName', 'farmerId', 'farmName',
+          'listingId', 'cropName', 'quantityKg', 'unitPricePi', 'totalPi',
+          'logisticsMode', 'distributorId', 'distributorOwnerId', 'distributorName', 'deliveryRegion',
+          'pickupGhanaPostGps', 'deliveryGhanaPostGps', 'deliveryPlusCode', 'deliveryLandmark',
+          'status', 'piPaymentId', 'piTxId', 'paymentMode',
+          'escrowInspectionHours', 'escrowReleaseCode', 'verifiedReleaseCode',
+          'deliveryConfirmedVia', 'deliveryConfirmedByUid', 'deliveryConfirmedByName',
+          'buyerPiUsername', 'buyerPiUid', 'farmerPiUid', 'farmerPiWallet',
+          'piPayoutPaymentId', 'piPayoutTxId', 'piPayoutDirection', 'piPayoutRecipientUid',
+          'piPayoutStatus', 'piPayoutAmountPi', 'piPayoutAt',
+          'dispatchNotes', 'disputeReason', 'disputeEvidence',
+          'disputeEscalated', 'disputeEscalatedByUid', 'disputeEscalationNotes',
+          'disputeArbitratedBy', 'disputeArbitrationNotes',
+          'proofOfDeliveryPhotos', 'proofOfDeliverySignatureUrl', 'proofOfDeliverySignerName',
+          'resolutionNotes',
+          'rfqChatId', 'rfqMessageId',
+          'escrowFundedAt', 'dispatchedAt', 'escrowClosedAt',
+          'fundingSlaHours', 'dispatchSlaHours', 'slaOutcome', 'slaEnforcedAt',
+          'carrierVehiclePlate', 'carrierDriverName', 'carrierDriverPhone',
+          'estimatedArrivalAtMs', 'trackingStage', 'lastCheckpointLabel', 'lastCheckpointAtMs',
+          'liveLocationLat', 'liveLocationLng', 'liveLocationUpdatedAtMs', 'liveLocationSharing',
+          'coldChainTargetMinC', 'coldChainTargetMaxC', 'coldChainMaxHumidityPct',
+          'latestTempC', 'latestHumidityPct', 'coldChainBreachCount', 'trackingEventCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 32
+        && (!('shipmentBatchId' in data) || (data.shipmentBatchId is string && data.shipmentBatchId.size() >= 4 && data.shipmentBatchId.size() <= 32 && data.shipmentBatchId.matches('^[a-zA-Z0-9_\\-]+$')))
+        && isValidId(data.buyerId)
+        && data.buyerName is string && data.buyerName.size() >= 2 && data.buyerName.size() <= 100
+        && isValidId(data.farmerId)
+        && data.farmName is string && data.farmName.size() >= 2 && data.farmName.size() <= 100
+        && isValidId(data.listingId)
+        && data.cropName is string && data.cropName.size() >= 2 && data.cropName.size() <= 100
+        && data.quantityKg is number && data.quantityKg > 0 && data.quantityKg <= 10000000
+        && data.unitPricePi is number && data.unitPricePi > 0 && data.unitPricePi <= 100000
+        && data.totalPi is number && data.totalPi > 0 && data.totalPi <= 100000000
+        && data.logisticsMode in ['local_distributor', 'farm_pickup']
+        && (!('distributorId' in data) || isCompactId(data.distributorId))
+        && (!('distributorOwnerId' in data) || isCompactId(data.distributorOwnerId))
+        && data.distributorName is string && data.distributorName.size() <= 100
+        && data.deliveryRegion is string && data.deliveryRegion.size() >= 2 && data.deliveryRegion.size() <= 100
+        && data.status in ['pending_pi_payment', 'escrow_funded', 'in_transit', 'disputed', 'delivered', 'refunded', 'cancelled']
+        && data.piPaymentId is string && data.piPaymentId.size() <= 128
+        && data.piTxId is string && data.piTxId.size() <= 128
+        && (!('paymentMode' in data) || data.paymentMode in ['mainnet', 'sandbox'])
+        && (!('escrowInspectionHours' in data) || (data.escrowInspectionHours is number && data.escrowInspectionHours >= 1 && data.escrowInspectionHours <= 336))
+        && (!('deliveryConfirmedVia' in data) || data.deliveryConfirmedVia in ['manual', 'qr_scan'])
+        && (!('deliveryConfirmedByUid' in data) || isCompactId(data.deliveryConfirmedByUid))
+        && (!('buyerPiUid' in data) || isCompactId(data.buyerPiUid))
+        && (!('farmerPiUid' in data) || isCompactId(data.farmerPiUid))
+        && (!('piPayoutDirection' in data) || data.piPayoutDirection in ['producer_release', 'buyer_refund'])
+        && (!('piPayoutRecipientUid' in data) || isCompactId(data.piPayoutRecipientUid))
+        && (!('piPayoutStatus' in data) || data.piPayoutStatus == 'completed')
+        && (!('piPayoutAmountPi' in data) || (data.piPayoutAmountPi is number && data.piPayoutAmountPi > 0))
+        && (!('disputeReason' in data) || (data.disputeReason is string && data.disputeReason.size() <= 300))
+        && (!('disputeEvidence' in data) || isValidMediaList(data.disputeEvidence, 4))
+        && (!('disputeEscalated' in data) || data.disputeEscalated is bool)
+        && (!('proofOfDeliveryPhotos' in data) || isValidMediaList(data.proofOfDeliveryPhotos, 3))
+        && (!('proofOfDeliverySignatureUrl' in data) || isValidSignatureUrl(data.proofOfDeliverySignatureUrl))
+        && (!('rfqChatId' in data) || isCompactId(data.rfqChatId))
+        && (!('rfqMessageId' in data) || isCompactId(data.rfqMessageId))
+        && (!('slaOutcome' in data) || data.slaOutcome in ['auto_cancelled_unpaid', 'auto_refunded_dispatch_overdue', 'auto_released_inspection_expired'])
+        && isValidOrderTrackingSummary(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettlementPayout(expectedDirection) {
+      return ('paymentMode' in existing())
+        && existing().paymentMode in ['sandbox', 'mainnet']
+        && existing().piPaymentId.size() >= 8
+        && !existing().piPaymentId.matches('^PI-PREVIEW-.*')
+        && (!('piPayoutAt' in incoming()) || incoming().piPayoutAt == request.time)
+        && 'piPayoutStatus' in incoming()
+        && incoming().piPayoutStatus == 'completed'
+        && 'piPayoutDirection' in incoming()
+        && incoming().piPayoutDirection == expectedDirection
+        && 'piPayoutPaymentId' in incoming()
+        && incoming().piPayoutPaymentId is string
+        && incoming().piPayoutPaymentId.size() >= 8
+        && 'piPayoutTxId' in incoming()
+        && incoming().piPayoutTxId is string
+        && incoming().piPayoutTxId.size() >= 8
+        && 'piPayoutRecipientUid' in incoming()
+        && isValidId(incoming().piPayoutRecipientUid)
+        && 'piPayoutAmountPi' in incoming()
+        && incoming().piPayoutAmountPi >= existing().totalPi - 0.01
+        && incoming().piPayoutAmountPi <= existing().totalPi + 0.01;
+    }
+
+    function isValidPriceAlert(data) {
+      return data.keys().hasAll([
+          'ownerId', 'cropQuery', 'category', 'condition',
+          'targetPricePi', 'region', 'rainAlertEnabled', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'cropQuery', 'category', 'condition',
+          'targetPricePi', 'region', 'rainAlertEnabled', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.cropQuery is string && data.cropQuery.size() >= 2 && data.cropQuery.size() <= 80
+        && data.category in ['All', 'Grains & Cereals', 'Fresh Produce', 'Root & Tubers', 'Cash Crops', 'Finished Products', 'Farm Inputs']
+        && data.condition in ['below', 'above']
+        && data.targetPricePi is number && data.targetPricePi > 0 && data.targetPricePi <= 100000
+        && data.region is string && data.region.size() >= 2 && data.region.size() <= 80
+        && data.rainAlertEnabled is bool
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatThread(data) {
+      return data.keys().hasAll([
+          'participantAId', 'participantAName', 'participantARole',
+          'participantBId', 'participantBName', 'participantBRole',
+          'contextType', 'lastMessageText', 'lastSenderId', 'lastMessageAtMs',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'participantAId', 'participantAName', 'participantARole',
+          'participantBId', 'participantBName', 'participantBRole',
+          'contextType', 'contextId', 'contextLabel',
+          'lastMessageText', 'lastSenderId', 'lastMessageAtMs',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.participantAId)
+        && data.participantAName is string && data.participantAName.size() >= 1 && data.participantAName.size() <= 100
+        && data.participantARole in ['farmer', 'trader', 'distributor', 'consumer', 'buyer']
+        && isValidId(data.participantBId)
+        && data.participantBName is string && data.participantBName.size() >= 1 && data.participantBName.size() <= 100
+        && data.participantBRole in ['farmer', 'trader', 'distributor', 'consumer', 'buyer']
+        && data.contextType in ['direct', 'listing', 'order', 'partner']
+        && (!('contextId' in data) || (data.contextId is string && data.contextId.size() <= 128))
+        && (!('contextLabel' in data) || (data.contextLabel is string && data.contextLabel.size() <= 140))
+        && data.lastMessageText is string && data.lastMessageText.size() <= 1000
+        && (data.lastSenderId == '' || isValidId(data.lastSenderId))
+        && data.lastMessageAtMs is number && data.lastMessageAtMs >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRfqQuote(q) {
+      return q is map
+        && q.keys().hasAll([
+          'listingId', 'cropName', 'farmName', 'farmerId', 'buyerId',
+          'quantityKg', 'unitPricePi', 'listedUnitPricePi', 'totalPi',
+          'logisticsMode', 'escrowInspectionHours', 'status'
+        ])
+        && q.keys().hasOnly([
+          'listingId', 'cropName', 'farmName', 'farmerId', 'buyerId',
+          'quantityKg', 'unitPricePi', 'listedUnitPricePi', 'totalPi',
+          'logisticsMode', 'escrowInspectionHours', 'notes',
+          'status', 'respondedByUid', 'respondedAtMs', 'orderId', 'orderNumber'
+        ])
+        && isValidId(q.listingId)
+        && q.cropName is string && q.cropName.size() >= 2 && q.cropName.size() <= 100
+        && q.farmName is string && q.farmName.size() >= 2 && q.farmName.size() <= 100
+        && isValidId(q.farmerId)
+        && isValidId(q.buyerId)
+        && q.farmerId != q.buyerId
+        && q.quantityKg is number && q.quantityKg > 0 && q.quantityKg <= 10000000
+        && q.unitPricePi is number && q.unitPricePi > 0 && q.unitPricePi <= 100000
+        && q.listedUnitPricePi is number && q.listedUnitPricePi > 0 && q.listedUnitPricePi <= 100000
+        && q.totalPi is number && q.totalPi > 0 && q.totalPi <= 100000000
+        && q.totalPi >= (q.quantityKg * q.unitPricePi) - 0.02
+        && q.totalPi <= (q.quantityKg * q.unitPricePi) + 0.02
+        && q.logisticsMode in ['local_distributor', 'farm_pickup']
+        && q.escrowInspectionHours is number && q.escrowInspectionHours >= 1 && q.escrowInspectionHours <= 336
+        && (!('notes' in q) || (q.notes is string && q.notes.size() <= 240))
+        && q.status in ['open', 'accepted', 'declined', 'countered', 'converted']
+        && (!('respondedByUid' in q) || isValidId(q.respondedByUid))
+        && (!('respondedAtMs' in q) || (q.respondedAtMs is number && q.respondedAtMs >= 0))
+        && (!('orderId' in q) || isValidId(q.orderId))
+        && (!('orderNumber' in q) || (q.orderNumber is string && q.orderNumber.size() >= 4 && q.orderNumber.size() <= 32));
+    }
+
+    function isRfqTermsUnchanged(oldQ, newQ) {
+      return newQ.listingId == oldQ.listingId
+        && newQ.cropName == oldQ.cropName
+        && newQ.farmName == oldQ.farmName
+        && newQ.farmerId == oldQ.farmerId
+        && newQ.buyerId == oldQ.buyerId
+        && newQ.quantityKg == oldQ.quantityKg
+        && newQ.unitPricePi == oldQ.unitPricePi
+        && newQ.listedUnitPricePi == oldQ.listedUnitPricePi
+        && newQ.totalPi == oldQ.totalPi
+        && newQ.logisticsMode == oldQ.logisticsMode
+        && newQ.escrowInspectionHours == oldQ.escrowInspectionHours
+        && ((!('notes' in oldQ) && !('notes' in newQ)) || (('notes' in oldQ) && ('notes' in newQ) && newQ.notes == oldQ.notes));
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll([
+          'chatId', 'participantAId', 'participantBId',
+          'senderId', 'senderName', 'senderRole',
+          'body', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'chatId', 'participantAId', 'participantBId',
+          'senderId', 'senderName', 'senderRole',
+          'body', 'messageType', 'quote',
+          'createdAtMs', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.chatId)
+        && isValidId(data.participantAId)
+        && isValidId(data.participantBId)
+        && isValidId(data.senderId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100
+        && data.senderRole in ['farmer', 'trader', 'distributor', 'consumer', 'buyer']
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1000
+        && (!('messageType' in data) || data.messageType in ['text', 'rfq_quote'])
+        && (!('messageType' in data) || data.messageType != 'rfq_quote' || (
+          ('quote' in data) &&
+          isValidRfqQuote(data.quote) &&
+          (
+            (data.quote.farmerId == data.participantAId && data.quote.buyerId == data.participantBId) ||
+            (data.quote.farmerId == data.participantBId && data.quote.buyerId == data.participantAId)
+          )
+        ))
+        && (!('quote' in data) || (('messageType' in data) && data.messageType == 'rfq_quote'))
+        && (!('createdAtMs' in data) || (data.createdAtMs is number && data.createdAtMs >= 0))
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidDistributorReview(data) {
+      return data.keys().hasAll([
+          'orderId', 'orderNumber', 'distributorId', 'distributorName',
+          'farmerId', 'farmerName', 'rating', 'comment', 'deliveryRegion', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'orderNumber', 'distributorId', 'distributorName',
+          'farmerId', 'farmerName', 'rating', 'comment', 'deliveryRegion',
+          'createdAtMs', 'createdAt'
+        ])
+        && isValidId(data.orderId)
+        && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 32
+        && isValidId(data.distributorId)
+        && data.distributorName is string && data.distributorName.size() >= 2 && data.distributorName.size() <= 100
+        && isValidId(data.farmerId)
+        && data.farmerName is string && data.farmerName.size() >= 2 && data.farmerName.size() <= 100
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 3 && data.comment.size() <= 400
+        && data.deliveryRegion is string && data.deliveryRegion.size() >= 2 && data.deliveryRegion.size() <= 100
+        && (!('createdAtMs' in data) || (data.createdAtMs is number && data.createdAtMs >= 0))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTradePriceRecord(data) {
+      return data.keys().hasAll([
+          'orderId', 'orderNumber', 'listingId', 'cropName', 'cropKey',
+          'category', 'region', 'unitPricePi', 'quantityKg', 'totalPi',
+          'dateIso', 'settledAtMs', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'orderNumber', 'listingId', 'cropName', 'cropKey',
+          'category', 'region', 'unitPricePi', 'quantityKg', 'totalPi',
+          'dateIso', 'settledAtMs', 'createdAt'
+        ])
+        && isValidId(data.orderId)
+        && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 32
+        && isValidId(data.listingId)
+        && data.cropName is string && data.cropName.size() >= 2 && data.cropName.size() <= 100
+        && data.cropKey is string && data.cropKey.size() >= 2 && data.cropKey.size() <= 80 && data.cropKey.matches('^[a-z0-9_\\-]+$')
+        && data.category in [
+          'Grains & Cereals',
+          'Fresh Produce',
+          'Root & Tubers',
+          'Cash Crops',
+          'Finished Products',
+          'Farm Inputs'
+        ]
+        && data.region is string && data.region.size() >= 2 && data.region.size() <= 100
+        && data.unitPricePi is number && data.unitPricePi > 0 && data.unitPricePi <= 100000
+        && data.quantityKg is number && data.quantityKg > 0 && data.quantityKg <= 10000000
+        && data.totalPi is number && data.totalPi > 0 && data.totalPi <= 100000000
+        && data.dateIso is string && data.dateIso.size() == 10 && data.dateIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.settledAtMs is number && data.settledAtMs >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidModerationReport(data) {
+      return data.keys().hasAll([
+          'reporterId', 'reporterName', 'targetType', 'targetId',
+          'targetLabel', 'reason', 'details', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'reporterId', 'reporterName', 'targetType', 'targetId',
+          'targetLabel', 'reason', 'details', 'status',
+          'actionTaken', 'reviewedByName', 'reviewNotes',
+          'createdAt', 'createdAtMs', 'updatedAt', 'updatedAtMs'
+        ])
+        && isValidId(data.reporterId)
+        && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 100
+        && data.targetType in ['listing', 'partner']
+        && isValidId(data.targetId)
+        && data.targetLabel is string && data.targetLabel.size() >= 2 && data.targetLabel.size() <= 120
+        && data.reason in ['counterfeit_docs', 'off_platform_payment', 'misleading_grade', 'non_delivery', 'spam_or_abuse']
+        && data.details is string && data.details.size() >= 10 && data.details.size() <= 400
+        && data.status in ['open', 'resolved', 'dismissed']
+        && (!('actionTaken' in data) || data.actionTaken in ['none', 'pause_listing', 'reject_partner'])
+        && (!('reviewedByName' in data) || (data.reviewedByName is string && data.reviewedByName.size() >= 1 && data.reviewedByName.size() <= 100))
+        && (!('reviewNotes' in data) || (data.reviewNotes is string && data.reviewNotes.size() >= 3 && data.reviewNotes.size() <= 300))
+        && (!('createdAtMs' in data) || (data.createdAtMs is number && data.createdAtMs >= 0))
+        && (!('updatedAtMs' in data) || (data.updatedAtMs is number && data.updatedAtMs >= 0))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isBootstrapAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            request.auth.uid == userId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'role', 'organization', 'region',
+              'piUsername', 'piUid', 'piWalletAddress', 'phone',
+              'ghanaPostGps', 'plusCode', 'what3words', 'landmark', 'latitude', 'longitude',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && ((isVerifiedUser() && request.auth.uid == userId) || isAdmin());
+    }
+
+    match /producers/{producerId} {
+      allow get: if isValidId(producerId) && (
+        existing().isPublic == true ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if resource.data.isPublic == true ||
+        (isSignedIn() && resource.data.ownerId == request.auth.uid) ||
+        isBootstrapAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(producerId)
+        && isValidProducer(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().verificationStatus == 'pending'
+        && !('verificationNotes' in incoming())
+        && !('reviewedByName' in incoming())
+        && !('reviewedAt' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(producerId)
+        && isValidProducer(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && (
+              incoming().verificationStatus == existing().verificationStatus ||
+              (existing().verificationStatus == 'rejected' && incoming().verificationStatus == 'pending')
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'businessName', 'partnerType', 'region', 'specialty',
+              'capacityTonsPerMonth', 'deliveryRadiusKm', 'coldChainAvailable',
+              'ghanaPostGps', 'plusCode', 'what3words', 'landmark', 'latitude', 'longitude',
+              'businessRegNumber', 'kycDocs', 'verificationStatus',
+              'isPublic', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(producerId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId) && (
+        existing().status in ['active', 'sold_out'] ||
+        (isSignedIn() && existing().farmerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if resource.data.status in ['active', 'sold_out'] ||
+        (isSignedIn() && resource.data.farmerId == request.auth.uid) ||
+        isBootstrapAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(listingId)
+        && isValidHarvestListing(incoming())
+        && incoming().farmerId == request.auth.uid
+        && (isAdmin() || hasActivePartnerRegistration(request.auth.uid))
+        && !('lastOrderId' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(listingId)
+        && isValidHarvestListing(incoming())
+        && incoming().farmerId == existing().farmerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          // Action 1: Owning farmer edits listing details (blocked if partner KYC was rejected or unregistered)
+          (
+            existing().farmerId == request.auth.uid
+            && hasActivePartnerRegistration(request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'farmName', 'cropName', 'category', 'qualityGrade',
+              'pricePerKgPi', 'moqKg', 'availableKg', 'harvestDate',
+              'region', 'ghanaPostGps', 'plusCode', 'landmark', 'latitude', 'longitude',
+              'imageKey', 'harvestPhotos', 'inspectionDocs',
+              'packagingNotes', 'status', 'farmerPiUid', 'farmerPiUsername', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Atomic buyer stock deduction paired with a new wholesale order creation
+          (
+            existing().status == 'active'
+            && existing().availableKg > 0
+            && 'lastOrderId' in incoming()
+            && isValidId(incoming().lastOrderId)
+            && incoming().availableKg < existing().availableKg
+            && (
+              (incoming().availableKg == 0 && incoming().status == 'sold_out') ||
+              (incoming().availableKg > 0 && incoming().status == 'active')
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'availableKg', 'status', 'lastOrderId', 'updatedAt'
+            ])
+            && !exists(/databases/$(database)/documents/orders/$(incoming().lastOrderId))
+            && existsAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId))
+            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.buyerId == request.auth.uid
+            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.listingId == listingId
+            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.status == 'pending_pi_payment'
+            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.quantityKg == existing().availableKg - incoming().availableKg
+          ) ||
+          // Action 3: Atomic stock restoration paired with cancelling or refunding an existing order
+          (
+            existing().status in ['active', 'sold_out', 'paused']
+            && 'lastOrderId' in incoming()
+            && isValidId(incoming().lastOrderId)
+            && incoming().availableKg > existing().availableKg
+            && (
+              (existing().status == 'paused' && incoming().status == 'paused') ||
+              (existing().status != 'paused' && incoming().status == 'active')
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'availableKg', 'status', 'lastOrderId', 'updatedAt'
+            ])
+            && exists(/databases/$(database)/documents/orders/$(incoming().lastOrderId))
+            && get(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.listingId == listingId
+            && get(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.status in ['pending_pi_payment', 'escrow_funded', 'disputed']
+            && (
+              get(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.buyerId == request.auth.uid ||
+              get(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.farmerId == request.auth.uid
+            )
+            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.status in ['cancelled', 'refunded']
+            && incoming().availableKg == existing().availableKg + get(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.quantityKg
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(listingId) && (
+        existing().farmerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    function isOrderParticipant(orderData) {
+      return orderData.buyerId == request.auth.uid ||
+        orderData.farmerId == request.auth.uid ||
+        (('distributorOwnerId' in orderData) && orderData.distributorOwnerId == request.auth.uid) ||
+        isAssignedOrderDistributor(orderData) ||
+        isAdmin();
+    }
+
+    function canWriteOrderTracking(orderData) {
+      return orderData.status in ['escrow_funded', 'in_transit', 'disputed'] && (
+        orderData.farmerId == request.auth.uid ||
+        (('distributorOwnerId' in orderData) && orderData.distributorOwnerId == request.auth.uid) ||
+        isAssignedOrderDistributor(orderData) ||
+        isAdmin()
+      );
+    }
+
+    function isOrderCoreImmutable() {
+      return incoming().buyerId == existing().buyerId
+        && incoming().farmerId == existing().farmerId
+        && incoming().listingId == existing().listingId
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().quantityKg == existing().quantityKg
+        && incoming().unitPricePi == existing().unitPricePi
+        && incoming().totalPi == existing().totalPi
+        && existing().get('distributorId', '__NONE__') == incoming().get('distributorId', '__NONE__')
+        && existing().get('distributorOwnerId', '__NONE__') == incoming().get('distributorOwnerId', '__NONE__')
+        && existing().get('escrowReleaseCode', '__NONE__') == incoming().get('escrowReleaseCode', '__NONE__')
+        && existing().get('rfqChatId', '__NONE__') == incoming().get('rfqChatId', '__NONE__')
+        && existing().get('rfqMessageId', '__NONE__') == incoming().get('rfqMessageId', '__NONE__')
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+    }
+
+    function isListingRestoredForOrder(orderId) {
+      return !exists(/databases/$(database)/documents/listings/$(existing().listingId)) || (
+        getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.lastOrderId == orderId &&
+        getAfter(/databases/$(database)/documents/listings/$(existing().listingId)).data.availableKg ==
+          get(/databases/$(database)/documents/listings/$(existing().listingId)).data.availableKg + existing().quantityKg
+      );
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && isOrderParticipant(existing());
+      allow list: if isSignedIn() && (
+        resource.data.buyerId == request.auth.uid ||
+        resource.data.farmerId == request.auth.uid ||
+        (('distributorOwnerId' in resource.data) && resource.data.distributorOwnerId == request.auth.uid) ||
+        isBootstrapAdmin()
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidWholesaleOrder(incoming())
+        && incoming().buyerId == request.auth.uid
+        && ('buyerPiUid' in incoming())
+        && isValidId(incoming().buyerPiUid)
+        && incoming().status == 'pending_pi_payment'
+        && incoming().piPaymentId == ''
+        && incoming().piTxId == ''
+        && !('verifiedReleaseCode' in incoming())
+        && !('piPayoutStatus' in incoming())
+        && !('disputeEscalated' in incoming())
+        && !('disputeArbitratedBy' in incoming())
+        && !('proofOfDeliverySignatureUrl' in incoming())
+        && !('slaOutcome' in incoming())
+        && (!('fundingSlaHours' in incoming()) || incoming().fundingSlaHours == 24)
+        && (!('dispatchSlaHours' in incoming()) || incoming().dispatchSlaHours == 72)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/listings/$(incoming().listingId))
+        && get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'active'
+        && get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.farmerId == incoming().farmerId
+        && get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.availableKg >= incoming().quantityKg
+        && (
+          !('farmerPiUid' in incoming()) || (
+            ('farmerPiUid' in get(/databases/$(database)/documents/listings/$(incoming().listingId)).data) &&
+            incoming().farmerPiUid == get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.farmerPiUid
+          )
+        )
+        && getAfter(/databases/$(database)/documents/listings/$(incoming().listingId)).data.lastOrderId == orderId
+        && getAfter(/databases/$(database)/documents/listings/$(incoming().listingId)).data.availableKg ==
+           get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.availableKg - incoming().quantityKg
+        && (
+          (
+            !('rfqChatId' in incoming()) &&
+            !('rfqMessageId' in incoming()) &&
+            (
+              incoming().quantityKg >= get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.moqKg ||
+              incoming().quantityKg == get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.availableKg
+            ) &&
+            incoming().unitPricePi == get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.pricePerKgPi &&
+            incoming().totalPi >= (incoming().quantityKg * get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.pricePerKgPi) - 0.02 &&
+            incoming().totalPi <= (incoming().quantityKg * get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.pricePerKgPi) + 0.02
+          ) ||
+          (
+            ('rfqChatId' in incoming())
+            && ('rfqMessageId' in incoming())
+            && exists(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId))
+            && get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.messageType == 'rfq_quote'
+            && ('quote' in get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data)
+            && get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.listingId == incoming().listingId
+            && get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.farmerId == incoming().farmerId
+            && get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.buyerId == incoming().buyerId
+            && get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.quantityKg == incoming().quantityKg
+            && get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.unitPricePi == incoming().unitPricePi
+            && get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.logisticsMode == incoming().logisticsMode
+            && incoming().totalPi >= get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.totalPi - 0.02
+            && incoming().totalPi <= get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.totalPi + 0.02
+            && (
+              (
+                get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.status == 'accepted' &&
+                get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.respondedByUid ==
+                  get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.farmerId
+              ) ||
+              (
+                get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.status == 'open' &&
+                get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.senderId ==
+                  get(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.farmerId
+              )
+            )
+            && getAfter(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.status == 'converted'
+            && getAfter(/databases/$(database)/documents/chats/$(incoming().rfqChatId)/messages/$(incoming().rfqMessageId)).data.quote.orderId == orderId
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidWholesaleOrder(incoming())
+        && isOrderCoreImmutable()
+        && (
+          isAdmin() || (
+            !(existing().status in ['delivered', 'refunded', 'cancelled'])
+            && (
+              // Action 1: Buyer funds Pi Mainnet/Sandbox escrow
+              (
+                existing().buyerId == request.auth.uid
+                && existing().status == 'pending_pi_payment'
+                && incoming().status == 'escrow_funded'
+                && ('paymentMode' in incoming())
+                && incoming().paymentMode in ['sandbox', 'mainnet']
+                && incoming().piPaymentId.size() >= 8
+                && !incoming().piPaymentId.matches('^PI-PREVIEW-.*')
+                && incoming().piTxId.size() >= 8
+                && !incoming().piTxId.matches('^PREVIEW-ESCROW-.*')
+                && (!('escrowFundedAt' in incoming()) || incoming().escrowFundedAt == request.time)
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'piPaymentId', 'piTxId', 'paymentMode',
+                  'buyerPiUsername', 'buyerPiUid', 'escrowFundedAt', 'updatedAt'
+                ])
+              ) ||
+              // Action 2: Farmer dispatches / marks order in transit
+              (
+                existing().farmerId == request.auth.uid
+                && existing().status == 'escrow_funded'
+                && incoming().status == 'in_transit'
+                && (!('dispatchedAt' in incoming()) || incoming().dispatchedAt == request.time)
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'dispatchNotes', 'farmerPiUid', 'farmerPiWallet', 'dispatchedAt',
+                  'carrierVehiclePlate', 'carrierDriverName', 'carrierDriverPhone',
+                  'estimatedArrivalAtMs', 'trackingStage', 'lastCheckpointLabel', 'lastCheckpointAtMs',
+                  'coldChainTargetMinC', 'coldChainTargetMaxC', 'coldChainMaxHumidityPct',
+                  'updatedAt'
+                ])
+              ) ||
+              // Action 2b: Farmer attaches verified Pi UID / wallet onto active order for A2U settlement
+              (
+                existing().farmerId == request.auth.uid
+                && existing().status in ['pending_pi_payment', 'escrow_funded', 'in_transit', 'disputed']
+                && incoming().status == existing().status
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'farmerPiUid', 'farmerPiWallet', 'updatedAt'
+                ])
+              ) ||
+              // Actions 3a, 3b, 5, 10: Delivery confirmation & inspection SLA release
+              (
+                incoming().status == 'delivered'
+                && (!('escrowClosedAt' in incoming()) || incoming().escrowClosedAt == request.time)
+                && isValidSettlementPayout('producer_release')
+                && (
+                  // Action 3a: Buyer manually confirms delivery (or farm pickup handoff)
+                  (
+                    existing().buyerId == request.auth.uid
+                    && (
+                      existing().status == 'in_transit' ||
+                      (existing().status == 'escrow_funded' && existing().logisticsMode == 'farm_pickup')
+                    )
+                    && (!('deliveryConfirmedVia' in incoming()) || incoming().deliveryConfirmedVia == 'manual')
+                    && (!('deliveryConfirmedByUid' in incoming()) || incoming().deliveryConfirmedByUid == request.auth.uid)
+                    && incoming().diff(existing()).affectedKeys().hasOnly([
+                      'status', 'resolutionNotes', 'deliveryConfirmedVia',
+                      'deliveryConfirmedByUid', 'deliveryConfirmedByName',
+                      'proofOfDeliveryPhotos', 'proofOfDeliverySignatureUrl', 'proofOfDeliverySignerName',
+                      'piPayoutPaymentId', 'piPayoutTxId', 'piPayoutDirection',
+                      'piPayoutRecipientUid', 'piPayoutStatus', 'piPayoutAmountPi', 'piPayoutAt',
+                      'escrowClosedAt', 'updatedAt'
+                    ])
+                  ) ||
+                  // Action 3b: Assigned Local Distributor (or Buyer) confirms delivery via Order QR scan
+                  (
+                    (
+                      existing().buyerId == request.auth.uid ||
+                      (('escrowReleaseCode' in existing()) && isAssignedOrderDistributor(existing())) ||
+                      (('distributorOwnerId' in existing()) && existing().distributorOwnerId == request.auth.uid)
+                    )
+                    && existing().status in ['escrow_funded', 'in_transit']
+                    && incoming().deliveryConfirmedVia == 'qr_scan'
+                    && incoming().deliveryConfirmedByUid == request.auth.uid
+                    && (!('escrowReleaseCode' in existing()) || (
+                      'verifiedReleaseCode' in incoming() &&
+                      incoming().verifiedReleaseCode == existing().escrowReleaseCode
+                    ))
+                    && incoming().diff(existing()).affectedKeys().hasOnly([
+                      'status', 'resolutionNotes', 'verifiedReleaseCode',
+                      'deliveryConfirmedVia', 'deliveryConfirmedByUid', 'deliveryConfirmedByName',
+                      'proofOfDeliveryPhotos', 'proofOfDeliverySignatureUrl', 'proofOfDeliverySignerName',
+                      'piPayoutPaymentId', 'piPayoutTxId', 'piPayoutDirection',
+                      'piPayoutRecipientUid', 'piPayoutStatus', 'piPayoutAmountPi', 'piPayoutAt',
+                      'escrowClosedAt', 'updatedAt'
+                    ])
+                  ) ||
+                  // Action 5: Buyer resolves dispute and releases Pi escrow to producer
+                  (
+                    existing().buyerId == request.auth.uid
+                    && existing().status == 'disputed'
+                    && incoming().diff(existing()).affectedKeys().hasOnly([
+                      'status', 'resolutionNotes',
+                      'proofOfDeliveryPhotos', 'proofOfDeliverySignatureUrl', 'proofOfDeliverySignerName',
+                      'piPayoutPaymentId', 'piPayoutTxId', 'piPayoutDirection',
+                      'piPayoutRecipientUid', 'piPayoutStatus', 'piPayoutAmountPi', 'piPayoutAt',
+                      'escrowClosedAt', 'updatedAt'
+                    ])
+                  ) ||
+                  // Action 10: Producer claims Inspection SLA automatic Pi A2U release
+                  (
+                    existing().farmerId == request.auth.uid
+                    && ('escrowInspectionHours' in existing())
+                    && existing().escrowInspectionHours is number
+                    && existing().escrowInspectionHours >= 1
+                    && (
+                      (
+                        existing().status == 'in_transit'
+                        && ('dispatchedAt' in existing())
+                        && existing().dispatchedAt is timestamp
+                        && request.time.toMillis() >= existing().dispatchedAt.toMillis() + (existing().escrowInspectionHours * 3600000)
+                      ) || (
+                        existing().status == 'escrow_funded'
+                        && existing().logisticsMode == 'farm_pickup'
+                        && ('escrowFundedAt' in existing())
+                        && existing().escrowFundedAt is timestamp
+                        && request.time.toMillis() >= existing().escrowFundedAt.toMillis() + ((existing().escrowInspectionHours + 48) * 3600000)
+                      )
+                    )
+                    && incoming().slaOutcome == 'auto_released_inspection_expired'
+                    && incoming().slaEnforcedAt == request.time
+                    && (!('deliveryConfirmedVia' in incoming()) || incoming().deliveryConfirmedVia == 'manual')
+                    && (!('deliveryConfirmedByUid' in incoming()) || incoming().deliveryConfirmedByUid == request.auth.uid)
+                    && incoming().diff(existing()).affectedKeys().hasOnly([
+                      'status', 'resolutionNotes', 'slaOutcome', 'slaEnforcedAt',
+                      'deliveryConfirmedVia', 'deliveryConfirmedByUid', 'deliveryConfirmedByName',
+                      'piPayoutPaymentId', 'piPayoutTxId', 'piPayoutDirection',
+                      'piPayoutRecipientUid', 'piPayoutStatus', 'piPayoutAmountPi', 'piPayoutAt',
+                      'escrowClosedAt', 'updatedAt'
+                    ])
+                  )
+                )
+              ) ||
+              // Action 4: Buyer or Farmer opens an escrow dispute hold
+              (
+                (existing().buyerId == request.auth.uid || existing().farmerId == request.auth.uid)
+                && existing().status in ['escrow_funded', 'in_transit']
+                && incoming().status == 'disputed'
+                && 'disputeReason' in incoming()
+                && incoming().disputeReason.size() >= 5
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'disputeReason', 'disputeEvidence', 'updatedAt'
+                ])
+              ) ||
+              // Action 4b: Buyer or Farmer attaches additional damaged cargo / inspection proof while order is disputed
+              (
+                (existing().buyerId == request.auth.uid || existing().farmerId == request.auth.uid)
+                && existing().status == 'disputed'
+                && incoming().status == 'disputed'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'disputeEvidence', 'updatedAt'
+                ])
+              ) ||
+              // Action 4c: Buyer or Farmer escalates a disputed contract to Admin Arbitration
+              (
+                (existing().buyerId == request.auth.uid || existing().farmerId == request.auth.uid)
+                && existing().status == 'disputed'
+                && incoming().status == 'disputed'
+                && incoming().disputeEscalated == true
+                && incoming().disputeEscalatedByUid == request.auth.uid
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'disputeEscalated', 'disputeEscalatedByUid', 'disputeEscalationNotes', 'updatedAt'
+                ])
+              ) ||
+              // Actions 6 & 9: Refund to buyer (producer-approved or 72h Dispatch SLA overdue)
+              (
+                incoming().status == 'refunded'
+                && (!('escrowClosedAt' in incoming()) || incoming().escrowClosedAt == request.time)
+                && isValidSettlementPayout('buyer_refund')
+                && isListingRestoredForOrder(orderId)
+                && (
+                  (
+                    existing().farmerId == request.auth.uid
+                    && existing().status in ['escrow_funded', 'disputed']
+                    && incoming().diff(existing()).affectedKeys().hasOnly([
+                      'status', 'resolutionNotes',
+                      'piPayoutPaymentId', 'piPayoutTxId', 'piPayoutDirection',
+                      'piPayoutRecipientUid', 'piPayoutStatus', 'piPayoutAmountPi', 'piPayoutAt',
+                      'escrowClosedAt', 'updatedAt'
+                    ])
+                  ) || (
+                    existing().buyerId == request.auth.uid
+                    && existing().status == 'escrow_funded'
+                    && existing().logisticsMode == 'local_distributor'
+                    && ('escrowFundedAt' in existing())
+                    && existing().escrowFundedAt is timestamp
+                    && request.time >= existing().escrowFundedAt + duration.value(72, 'h')
+                    && incoming().slaOutcome == 'auto_refunded_dispatch_overdue'
+                    && incoming().slaEnforcedAt == request.time
+                    && incoming().diff(existing()).affectedKeys().hasOnly([
+                      'status', 'resolutionNotes', 'slaOutcome', 'slaEnforcedAt',
+                      'piPayoutPaymentId', 'piPayoutTxId', 'piPayoutDirection',
+                      'piPayoutRecipientUid', 'piPayoutStatus', 'piPayoutAmountPi', 'piPayoutAt',
+                      'escrowClosedAt', 'updatedAt'
+                    ])
+                  )
+                )
+              ) ||
+              // Action 7: Cancel unpaid order before escrow is funded (or enforce 24h funding SLA expiry)
+              (
+                (existing().buyerId == request.auth.uid || existing().farmerId == request.auth.uid)
+                && existing().status == 'pending_pi_payment'
+                && incoming().status == 'cancelled'
+                && (!('escrowClosedAt' in incoming()) || incoming().escrowClosedAt == request.time)
+                && (
+                  (!('slaOutcome' in incoming()) && !('slaEnforcedAt' in incoming())) ||
+                  (
+                    incoming().slaOutcome == 'auto_cancelled_unpaid' &&
+                    incoming().slaEnforcedAt == request.time &&
+                    request.time >= existing().createdAt + duration.value(24, 'h')
+                  )
+                )
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'resolutionNotes', 'slaOutcome', 'slaEnforcedAt', 'escrowClosedAt', 'updatedAt'
+                ])
+                && isListingRestoredForOrder(orderId)
+              ) ||
+              // Action 8: Assign, reassign, or clear Shipment Batch ID for bulk manifest grouping
+              (
+                isOrderParticipant(existing())
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'shipmentBatchId', 'updatedAt'
+                ])
+              ) ||
+              // Action 11: Producer or Assigned Distributor logs live shipment waypoints, GPS location, ETA & cold-chain telemetry summary
+              (
+                canWriteOrderTracking(existing())
+                && incoming().status == existing().status
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'carrierVehiclePlate', 'carrierDriverName', 'carrierDriverPhone',
+                  'estimatedArrivalAtMs', 'trackingStage', 'lastCheckpointLabel', 'lastCheckpointAtMs',
+                  'liveLocationLat', 'liveLocationLng', 'liveLocationUpdatedAtMs', 'liveLocationSharing',
+                  'coldChainTargetMinC', 'coldChainTargetMaxC', 'coldChainMaxHumidityPct',
+                  'latestTempC', 'latestHumidityPct', 'coldChainBreachCount', 'trackingEventCount',
+                  'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin();
+
+      match /trackingEvents/{eventId} {
+        allow get, list: if isSignedIn()
+          && isValidId(orderId)
+          && isOrderParticipant(get(/databases/$(database)/documents/orders/$(orderId)).data);
+        allow create: if isVerifiedUser()
+          && isValidId(orderId)
+          && isValidId(eventId)
+          && isValidTrackingEvent(incoming())
+          && incoming().orderId == orderId
+          && incoming().recordedByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && canWriteOrderTracking(get(/databases/$(database)/documents/orders/$(orderId)).data);
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    match /priceAlerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid || isBootstrapAdmin()
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidPriceAlert(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(alertId)
+        && isValidPriceAlert(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'cropQuery', 'category', 'condition', 'targetPricePi',
+              'region', 'rainAlertEnabled', 'active', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(alertId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) && (
+        existing().participantAId == request.auth.uid ||
+        existing().participantBId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.participantAId == request.auth.uid ||
+        resource.data.participantBId == request.auth.uid ||
+        isBootstrapAdmin()
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(chatId)
+        && isValidChatThread(incoming())
+        && (
+          incoming().participantAId == request.auth.uid ||
+          incoming().participantBId == request.auth.uid
+        )
+        && (
+          incoming().lastSenderId == '' ||
+          incoming().lastSenderId == request.auth.uid
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(chatId)
+        && isValidChatThread(incoming())
+        && incoming().participantAId == existing().participantAId
+        && incoming().participantBId == existing().participantBId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            (
+              existing().participantAId == request.auth.uid ||
+              existing().participantBId == request.auth.uid
+            )
+            && incoming().lastSenderId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastMessageText', 'lastSenderId', 'lastMessageAtMs',
+              'contextType', 'contextId', 'contextLabel', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(chatId) && isValidId(messageId) && (
+          existing().participantAId == request.auth.uid ||
+          existing().participantBId == request.auth.uid ||
+          isAdmin()
+        );
+        allow list: if isSignedIn() && (
+          resource.data.participantAId == request.auth.uid ||
+          resource.data.participantBId == request.auth.uid ||
+          isBootstrapAdmin()
+        );
+        allow create: if isVerifiedUser()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming())
+          && incoming().chatId == chatId
+          && incoming().senderId == request.auth.uid
+          && incoming().createdAt == request.time
+          && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time)
+          && (
+            !('quote' in incoming()) || (
+              incoming().quote.status == 'open' &&
+              !('respondedByUid' in incoming().quote) &&
+              !('respondedAtMs' in incoming().quote) &&
+              !('orderId' in incoming().quote) &&
+              !('orderNumber' in incoming().quote) &&
+              (
+                !exists(/databases/$(database)/documents/listings/$(incoming().quote.listingId)) ||
+                get(/databases/$(database)/documents/listings/$(incoming().quote.listingId)).data.farmerId == incoming().quote.farmerId
+              )
+            )
+          )
+          && (
+            incoming().participantAId == request.auth.uid ||
+            incoming().participantBId == request.auth.uid
+          )
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.participantAId == incoming().participantAId
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.participantBId == incoming().participantBId;
+        allow update: if isVerifiedUser()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming())
+          && (
+            isAdmin() || (
+              ('messageType' in existing())
+              && existing().messageType == 'rfq_quote'
+              && ('quote' in existing())
+              && ('quote' in incoming())
+              && (
+                existing().participantAId == request.auth.uid ||
+                existing().participantBId == request.auth.uid
+              )
+              && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['quote', 'updatedAt'])
+              && isRfqTermsUnchanged(existing().quote, incoming().quote)
+              && ('respondedByUid' in incoming().quote)
+              && incoming().quote.respondedByUid == request.auth.uid
+              && (
+                // Recipient accepts, declines, or counters an open quote
+                (
+                  existing().quote.status == 'open'
+                  && existing().senderId != request.auth.uid
+                  && incoming().quote.status in ['accepted', 'declined', 'countered']
+                  && !('orderId' in incoming().quote)
+                  && !('orderNumber' in incoming().quote)
+                ) ||
+                // Sender withdraws their own open quote
+                (
+                  existing().quote.status == 'open'
+                  && existing().senderId == request.auth.uid
+                  && incoming().quote.status == 'declined'
+                  && !('orderId' in incoming().quote)
+                  && !('orderNumber' in incoming().quote)
+                ) ||
+                // Buyer converts a seller-approved quote atomically into an escrow order
+                (
+                  incoming().quote.status == 'converted'
+                  && existing().quote.buyerId == request.auth.uid
+                  && ('orderId' in incoming().quote)
+                  && isValidId(incoming().quote.orderId)
+                  && ('orderNumber' in incoming().quote)
+                  && (
+                    (existing().quote.status == 'accepted' && existing().quote.respondedByUid == existing().quote.farmerId) ||
+                    (existing().quote.status == 'open' && existing().senderId == existing().quote.farmerId)
+                  )
+                  && existsAfter(/databases/$(database)/documents/orders/$(incoming().quote.orderId))
+                  && getAfter(/databases/$(database)/documents/orders/$(incoming().quote.orderId)).data.buyerId == request.auth.uid
+                  && getAfter(/databases/$(database)/documents/orders/$(incoming().quote.orderId)).data.rfqChatId == chatId
+                  && getAfter(/databases/$(database)/documents/orders/$(incoming().quote.orderId)).data.rfqMessageId == messageId
+                  && getAfter(/databases/$(database)/documents/orders/$(incoming().quote.orderId)).data.orderNumber == incoming().quote.orderNumber
+                )
+              )
+            )
+          );
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidDistributorReview(incoming())
+        && reviewId == 'review-' + incoming().orderId
+        && incoming().farmerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/orders/$(incoming().orderId))
+        && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.farmerId == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.status == 'delivered'
+        && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.logisticsMode == 'local_distributor'
+        && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.distributorName == incoming().distributorName
+        && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.orderNumber == incoming().orderNumber;
+      allow update, delete: if isAdmin();
+    }
+
+    match /marketPriceHistory/{tradeId} {
+      allow get: if isValidId(tradeId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(tradeId)
+        && isValidTradePriceRecord(incoming())
+        && tradeId == 'trade-' + incoming().orderId
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() || (
+            exists(/databases/$(database)/documents/orders/$(incoming().orderId))
+            && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.status == 'delivered'
+            && (
+              get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.buyerId == request.auth.uid ||
+              get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.farmerId == request.auth.uid ||
+              get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.deliveryConfirmedByUid == request.auth.uid
+            )
+            && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.orderNumber == incoming().orderNumber
+            && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.listingId == incoming().listingId
+            && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.cropName == incoming().cropName
+            && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.quantityKg == incoming().quantityKg
+            && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.unitPricePi == incoming().unitPricePi
+            && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.totalPi == incoming().totalPi
+          )
+        );
+      allow update, delete: if isAdmin();
+    }
+
+    match /moderationReports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (
+        existing().reporterId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.reporterId == request.auth.uid || isBootstrapAdmin()
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidModerationReport(incoming())
+        && incoming().reporterId == request.auth.uid
+        && incoming().status == 'open'
+        && !('actionTaken' in incoming())
+        && !('reviewedByName' in incoming())
+        && !('reviewNotes' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidModerationReport(incoming())
+        && isAdmin()
+        && incoming().reporterId == existing().reporterId
+        && incoming().targetType == existing().targetType
+        && incoming().targetId == existing().targetId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'actionTaken', 'reviewedByName', 'reviewNotes', 'updatedAt', 'updatedAtMs'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isBootstrapAdmin();
+      allow write: if false;
+    }
+  }
+}
